@@ -6,12 +6,14 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Share
+import androidx.compose.ui.res.painterResource
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -19,10 +21,12 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.ixeken.nierika.core.designsystem.icon.NierikaIcons
 import com.ixeken.nierika.core.designsystem.R
 import com.ixeken.nierika.core.designsystem.component.IconButtonWithAnimatedShape
 import com.ixeken.nierika.core.designsystem.component.NierikaPlainTooltipBox
 import com.ixeken.nierika.core.designsystem.component.NierikaRichTooltipBox
+import com.ixeken.nierika.core.designsystem.util.nierikaImpulseRotation
 
 /**
  * Barra inferior de acciones del visor multimedia.
@@ -49,6 +53,8 @@ fun MediaViewerBottomBar(
     onRemoveFromAlbumClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
+    if (isCompactLandscape) return
+
     val haptic = LocalHapticFeedback.current
     val buttonSize = if (isLandscape) 40.dp else 48.dp
     val iconSize = if (isLandscape) 18.dp else 24.dp
@@ -75,7 +81,7 @@ fun MediaViewerBottomBar(
                     shadowElevation = 4.dp
                 ) {
                     Icon(
-                        imageVector = Icons.Filled.Share,
+                        painter = painterResource(NierikaIcons.Share),
                         contentDescription = stringResource(R.string.action_share),
                         modifier = Modifier.size(iconSize)
                     )
@@ -104,6 +110,7 @@ fun MediaViewerBottomBar(
             Spacer(modifier = Modifier.weight(1f))
         }
 
+        var deleteTrigger by remember { mutableIntStateOf(0) }
         NierikaRichTooltipBox(
             title = stringResource(if (isItemInTrash || isInVault) R.string.vault_action_delete_permanent else R.string.tooltip_move_to_trash_title),
             text = stringResource(if (isItemInTrash || isInVault) R.string.vault_delete_dialog_desc else R.string.tooltip_move_to_trash_desc)
@@ -111,6 +118,7 @@ fun MediaViewerBottomBar(
             IconButtonWithAnimatedShape(
                 onClick = {
                     haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                    deleteTrigger++
                     onDeleteClick()
                 },
                 buttonSize = buttonSize,
@@ -119,9 +127,11 @@ fun MediaViewerBottomBar(
                 shadowElevation = 4.dp
             ) {
                 Icon(
-                    imageVector = Icons.Filled.Delete,
+                    painter = painterResource(NierikaIcons.Delete),
                     contentDescription = stringResource(R.string.action_delete),
-                    modifier = Modifier.size(iconSize)
+                    modifier = Modifier
+                        .size(iconSize)
+                        .nierikaImpulseRotation(trigger = deleteTrigger, kickDegrees = 16f)
                 )
             }
         }

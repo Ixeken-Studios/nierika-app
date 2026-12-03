@@ -12,11 +12,16 @@ import androidx.paging.PagingData
 import androidx.paging.cachedIn
 import com.ixeken.nierika.core.domain.model.AddToAlbumResult
 import com.ixeken.nierika.core.domain.model.Album
+import com.ixeken.nierika.core.domain.model.DateGroupPeriod
 import com.ixeken.nierika.core.domain.model.LayoutMode
 import com.ixeken.nierika.core.domain.model.MediaItem
+import com.ixeken.nierika.core.domain.model.NavigationBarStyle
 import com.ixeken.nierika.core.domain.model.QuickFilter
+import com.ixeken.nierika.core.domain.model.SemVerComparator
 import com.ixeken.nierika.core.domain.model.SortOrder
+import com.ixeken.nierika.core.domain.model.UpdateResult
 import com.ixeken.nierika.core.domain.repository.AlbumRepository
+import com.ixeken.nierika.core.domain.repository.AppUpdateChecker
 import com.ixeken.nierika.core.domain.repository.MediaRepository
 import com.ixeken.nierika.core.domain.repository.UserPreferences
 import com.ixeken.nierika.core.domain.repository.UserPreferencesRepository
@@ -56,11 +61,14 @@ data class TimelineMediaCounts(
 @Immutable
 data class TimelineUiState(
     val permissionGranted: Boolean = false,
+    val arePreferencesLoaded: Boolean = false,
     val selectedFilter: QuickFilter = QuickFilter.ALL,
     val selectedSortOrder: SortOrder = SortOrder.DESCENDING,
-    val selectedLayoutMode: LayoutMode = LayoutMode.DAY,
+    val selectedLayoutMode: LayoutMode = LayoutMode.GRID_3,
+    val selectedGroupPeriod: DateGroupPeriod = DateGroupPeriod.DAY,
     val showDatesInGrid: Boolean = true,
     val floatingTabBarEnabled: Boolean = true,
+    val navigationBarStyle: NavigationBarStyle = NavigationBarStyle.EXPERIMENTAL_SPLIT_PILL,
     val isSideSheetVisible: Boolean = false
 )
 
@@ -80,11 +88,17 @@ class TimelineViewModel @Inject constructor(
     private val getMediaTimelineUseCase: GetMediaTimelineUseCase,
     private val userPreferencesRepository: UserPreferencesRepository,
     private val mediaRepository: MediaRepository,
-    private val albumRepository: AlbumRepository
+    private val albumRepository: AlbumRepository,
+    private val appUpdateChecker: AppUpdateChecker
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(TimelineUiState())
     val uiState: StateFlow<TimelineUiState> = _uiState.asStateFlow()
+
+    private val _startupUpdateDialog = MutableStateFlow<UpdateResult.NewVersion?>(null)
+    val startupUpdateDialog: StateFlow<UpdateResult.NewVersion?> = _startupUpdateDialog.asStateFlow()
+
+    private var hasCheckedStartupUpdates = false
 
     val albums: StateFlow<List<Album>> = albumRepository.getAllAlbums().stateIn(
         scope = viewModelScope,
@@ -152,11 +166,14 @@ class TimelineViewModel @Inject constructor(
             userPreferencesRepository.userPreferences.collect { prefs ->
                 _uiState.update { current ->
                     current.copy(
+                        arePreferencesLoaded = prefs.arePreferencesLoaded,
                         selectedLayoutMode = prefs.layoutMode,
+                        selectedGroupPeriod = prefs.dateGroupPeriod,
                         selectedSortOrder = prefs.sortOrder,
                         selectedFilter = if (prefs.quickFilter == QuickFilter.TRASH) QuickFilter.ALL else prefs.quickFilter,
                         showDatesInGrid = prefs.showDatesInTimelineGrid,
-                        floatingTabBarEnabled = prefs.floatingTabBarEnabled
+                        floatingTabBarEnabled = prefs.floatingTabBarEnabled,
+                        navigationBarStyle = prefs.navigationBarStyle
                     )
                 }
             }
@@ -185,6 +202,13 @@ class TimelineViewModel @Inject constructor(
         _uiState.update { it.copy(selectedLayoutMode = mode) }
         viewModelScope.launch {
             userPreferencesRepository.setLayoutMode(mode)
+        }
+    }
+
+    fun onGroupPeriodSelected(period: DateGroupPeriod) {
+        _uiState.update { it.copy(selectedGroupPeriod = period) }
+        viewModelScope.launch {
+            userPreferencesRepository.setDateGroupPeriod(period)
         }
     }
 
@@ -368,9 +392,45 @@ class TimelineViewModel @Inject constructor(
         }
     }
 
-    fun completeWalkthrough() {
+    fun completeWalkthrough(currentVersionCode: Long) {
         viewModelScope.launch {
-            userPreferencesRepository.setHasCompletedWalkthrough(true)
+            userPreferencesRepository.completeWalkthrough(currentVersionCode)
+        }
+    }
+
+    fun markReleaseNotesSeen(currentVersionCode: Long) {
+        viewModelScope.launch {
+            userPreferencesRepository.setLastSeenVersionCode(currentVersionCode)
+        }
+    }
+
+    /**
+     * Ejecuta una unica comprobacion silenciosa de actualizaciones por sesion respetando
+     * el enfriamiento de 24 horas y descartando versiones que el usuario decidio omitir.
+     */
+    fun checkForStartupUpdates() {
+        if (hasCheckedStartupUpdates) return
+        hasCheckedStartupUpdates = true
+        viewModelScope.launch {
+            val result = appUpdateChecker.checkForUpdates(forceNetwork = false)
+            if (result is UpdateResult.NewVersion) {
+                val skipped = userPreferences.value.skippedUpdateVersion
+                if (!SemVerComparator.isVersionSkipped(result.version, skipped)) {
+                    _startupUpdateDialog.value = result
+                }
+            }
+        }
+    }
+
+    fun dismissStartupUpdateDialog() {
+        _startupUpdateDialog.value = null
+    }
+
+    /** Persiste la version omitida para suprimir avisos automaticos futuros de ese mismo tag. */
+    fun skipUpdateVersion(version: String) {
+        _startupUpdateDialog.value = null
+        viewModelScope.launch {
+            userPreferencesRepository.setSkippedUpdateVersion(version)
         }
     }
 }

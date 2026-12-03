@@ -1,38 +1,32 @@
 package com.ixeken.nierika.feature.editor.components
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.FormatColorFill
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -45,7 +39,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -55,22 +51,25 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.ixeken.nierika.core.designsystem.R
+import com.ixeken.nierika.core.designsystem.icon.NierikaIcons
+import com.ixeken.nierika.core.designsystem.theme.tokens.tokens
 import com.ixeken.nierika.feature.editor.model.TextBackgroundStyle
 import com.ixeken.nierika.feature.editor.model.TextStickerData
 
 private val textColors = listOf(
     Color.White,
     Color.Black,
-    Color(0xFFE53935), // Red
-    Color(0xFFFFB300), // Amber / Yellow
-    Color(0xFF43A047), // Green
-    Color(0xFF1E88E5), // Blue
-    Color(0xFFE91E63), // Pink
-    Color(0xFF8E24AA)  // Purple
+    Color(0xFFE53935),
+    Color(0xFFFFB300),
+    Color(0xFF43A047),
+    Color(0xFF1E88E5),
+    Color(0xFFE91E63),
+    Color(0xFF8E24AA)
 )
 
 /**
- * Diálogo de pantalla completa estilo Stories para redactar y estilizar texto flotante.
+ * Dialogo de pantalla completa M3 Expressive para redactar y estilizar capas de texto flotante.
+ * Adapta su scrim y controles al tema activo respetando blancos tactiles de 48dp y gesto de retroceso.
  */
 @Composable
 fun TextStickerEditorDialog(
@@ -79,7 +78,8 @@ fun TextStickerEditorDialog(
     onConfirm: (TextStickerData) -> Unit
 ) {
     val haptic = LocalHapticFeedback.current
-    var text by remember(initialSticker) { mutableStateOf(initialSticker?.text ?: "") }
+    val tokens = MaterialTheme.tokens
+    val textState = remember(initialSticker) { TextFieldState(initialSticker?.text ?: "") }
     var selectedColor by remember(initialSticker) { mutableStateOf(initialSticker?.color ?: Color.White) }
     var bgStyle by remember(initialSticker) { mutableStateOf(initialSticker?.bgStyle ?: TextBackgroundStyle.SEMI_TRANSPARENT) }
     val focusRequester = remember { FocusRequester() }
@@ -95,44 +95,47 @@ fun TextStickerEditorDialog(
             decorFitsSystemWindows = false
         )
     ) {
+        BackHandler(onBack = onDismiss)
+
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color.Black.copy(alpha = 0.85f))
+                .background(tokens.colors.background.copy(alpha = 0.92f))
                 .statusBarsPadding()
                 .navigationBarsPadding()
                 .imePadding()
         ) {
-            // Barra superior de acciones (Cancelar, Cambiar fondo y Confirmar)
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                    .padding(horizontal = tokens.spacing.screenPadding, vertical = tokens.spacing.mediumGap),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                IconButton(onClick = {
-                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                    onDismiss()
-                }) {
+                Box(
+                    modifier = Modifier
+                        .size(tokens.button.minHeight)
+                        .clip(tokens.shapes.pill)
+                        .clickable(role = Role.Button) {
+                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                            onDismiss()
+                        }
+                        .background(tokens.colors.surfaceContainerHigh),
+                    contentAlignment = Alignment.Center
+                ) {
                     Icon(
-                        imageVector = Icons.Filled.Close,
+                        painter = painterResource(NierikaIcons.Close),
                         contentDescription = stringResource(R.string.action_cancel),
-                        tint = Color.White
+                        tint = tokens.colors.onSurface,
+                        modifier = Modifier.size(22.dp)
                     )
                 }
 
-                // Botón para alternar estilo de fondo del texto
-                Surface(
-                    shape = CircleShape,
-                    color = when (bgStyle) {
-                        TextBackgroundStyle.TRANSPARENT -> Color.White.copy(alpha = 0.2f)
-                        TextBackgroundStyle.SEMI_TRANSPARENT -> Color.White.copy(alpha = 0.5f)
-                        TextBackgroundStyle.SOLID -> Color.White
-                    },
+                Box(
                     modifier = Modifier
-                        .clip(CircleShape)
-                        .clickable {
+                        .size(tokens.button.minHeight)
+                        .clip(tokens.shapes.pill)
+                        .clickable(role = Role.Button) {
                             haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                             bgStyle = when (bgStyle) {
                                 TextBackgroundStyle.TRANSPARENT -> TextBackgroundStyle.SEMI_TRANSPARENT
@@ -140,49 +143,65 @@ fun TextStickerEditorDialog(
                                 TextBackgroundStyle.SOLID -> TextBackgroundStyle.TRANSPARENT
                             }
                         }
+                        .background(
+                            when (bgStyle) {
+                                TextBackgroundStyle.TRANSPARENT -> tokens.colors.surfaceContainerHigh
+                                TextBackgroundStyle.SEMI_TRANSPARENT -> tokens.colors.secondaryContainer
+                                TextBackgroundStyle.SOLID -> tokens.colors.primaryContainer
+                            }
+                        ),
+                    contentAlignment = Alignment.Center
                 ) {
                     Icon(
-                        imageVector = Icons.Filled.FormatColorFill,
+                        painter = painterResource(NierikaIcons.FormatColorFill),
                         contentDescription = stringResource(R.string.text_style_button),
-                        tint = if (bgStyle == TextBackgroundStyle.SOLID) Color.Black else Color.White,
-                        modifier = Modifier
-                            .padding(8.dp)
-                            .size(20.dp)
+                        tint = when (bgStyle) {
+                            TextBackgroundStyle.TRANSPARENT -> tokens.colors.onSurface
+                            TextBackgroundStyle.SEMI_TRANSPARENT -> tokens.colors.onSecondaryContainer
+                            TextBackgroundStyle.SOLID -> tokens.colors.onPrimaryContainer
+                        },
+                        modifier = Modifier.size(20.dp)
                     )
                 }
 
-                // Botón de Confirmar / Listo
-                IconButton(
-                    onClick = {
-                        if (text.isNotBlank()) {
-                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                            val sticker = (initialSticker ?: TextStickerData(text = text.trim())).copy(
-                                text = text.trim(),
-                                color = selectedColor,
-                                bgStyle = bgStyle
-                            )
-                            onConfirm(sticker)
+                val canConfirm = textState.text.isNotBlank()
+                Box(
+                    modifier = Modifier
+                        .size(tokens.button.minHeight)
+                        .clip(tokens.shapes.pill)
+                        .clickable(enabled = canConfirm, role = Role.Button) {
+                            val trimmed = textState.text.toString().trim()
+                            if (trimmed.isNotEmpty()) {
+                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                val sticker = (initialSticker ?: TextStickerData(text = trimmed)).copy(
+                                    text = trimmed,
+                                    color = selectedColor,
+                                    bgStyle = bgStyle
+                                )
+                                onConfirm(sticker)
+                            }
                         }
-                    },
-                    enabled = text.isNotBlank()
+                        .background(
+                            if (canConfirm) tokens.colors.primary else tokens.colors.surfaceContainerHigh
+                        ),
+                    contentAlignment = Alignment.Center
                 ) {
                     Icon(
-                        imageVector = Icons.Filled.Check,
+                        painter = painterResource(NierikaIcons.Check),
                         contentDescription = stringResource(R.string.action_done),
-                        tint = if (text.isNotBlank()) MaterialTheme.colorScheme.primary else Color.Gray
+                        tint = if (canConfirm) tokens.colors.onPrimary else tokens.colors.onSurface.copy(alpha = 0.38f),
+                        modifier = Modifier.size(22.dp)
                     )
                 }
             }
 
-            // Área central de entrada de texto
             Box(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(horizontal = 32.dp),
                 contentAlignment = Alignment.Center
             ) {
-                val textColor = if (bgStyle == TextBackgroundStyle.SOLID && selectedColor == Color.White) Color.Black else selectedColor
-                val backgroundShape = RoundedCornerShape(12.dp)
+                val backgroundShape = tokens.shapes.medium
                 val backgroundColor = when (bgStyle) {
                     TextBackgroundStyle.TRANSPARENT -> Color.Transparent
                     TextBackgroundStyle.SEMI_TRANSPARENT -> Color.Black.copy(alpha = 0.6f)
@@ -194,36 +213,36 @@ fun TextStickerEditorDialog(
                 }
 
                 BasicTextField(
-                    value = text,
-                    onValueChange = { text = it },
+                    state = textState,
                     textStyle = TextStyle(
                         color = actualTextColor,
                         fontSize = 28.sp,
                         fontWeight = FontWeight.Bold,
                         textAlign = TextAlign.Center
                     ),
-                    cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                    cursorBrush = SolidColor(tokens.colors.primary),
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                    keyboardActions = KeyboardActions(onDone = {
-                        if (text.isNotBlank()) {
-                            val sticker = (initialSticker ?: TextStickerData(text = text.trim())).copy(
-                                text = text.trim(),
+                    onKeyboardAction = {
+                        val trimmed = textState.text.toString().trim()
+                        if (trimmed.isNotEmpty()) {
+                            val sticker = (initialSticker ?: TextStickerData(text = trimmed)).copy(
+                                text = trimmed,
                                 color = selectedColor,
                                 bgStyle = bgStyle
                             )
                             onConfirm(sticker)
                         }
-                    }),
+                    },
                     modifier = Modifier
                         .focusRequester(focusRequester)
                         .clip(backgroundShape)
                         .background(backgroundColor)
-                        .padding(horizontal = 16.dp, vertical = 10.dp),
-                    decorationBox = { innerTextField ->
-                        if (text.isEmpty()) {
+                        .padding(horizontal = tokens.spacing.screenPadding, vertical = 10.dp),
+                    decorator = { innerTextField ->
+                        if (textState.text.isEmpty()) {
                             Text(
                                 text = stringResource(R.string.text_input_placeholder),
-                                color = Color.White.copy(alpha = 0.5f),
+                                color = tokens.colors.onSurfaceVariant.copy(alpha = 0.6f),
                                 fontSize = 28.sp,
                                 fontWeight = FontWeight.Bold,
                                 textAlign = TextAlign.Center
@@ -234,38 +253,48 @@ fun TextStickerEditorDialog(
                 )
             }
 
-            // Fila inferior: Paleta de colores flotante
             Surface(
-                shape = CircleShape,
-                color = Color.Black.copy(alpha = 0.6f),
+                shape = tokens.shapes.pill,
+                color = tokens.colors.surfaceContainerHigh,
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
-                    .padding(horizontal = 24.dp, vertical = 16.dp)
+                    .padding(horizontal = tokens.spacing.screenPadding, vertical = tokens.spacing.screenPadding)
             ) {
                 Row(
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    modifier = Modifier
+                        .horizontalScroll(rememberScrollState())
+                        .padding(horizontal = 6.dp, vertical = 2.dp),
+                    horizontalArrangement = Arrangement.spacedBy(2.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     textColors.forEach { color ->
-                        val isSelected = selectedColor == color
-                        Box(
-                            modifier = Modifier
-                                .size(if (isSelected) 30.dp else 22.dp)
-                                .clip(CircleShape)
-                                .background(color)
-                                .then(
-                                    when {
-                                        isSelected -> Modifier.border(2.5.dp, Color.White, CircleShape)
-                                        color == Color.Black -> Modifier.border(1.dp, Color.Gray, CircleShape)
-                                        else -> Modifier
-                                    }
+                        key(color.value) {
+                            val isSelected = selectedColor == color
+                            Box(
+                                modifier = Modifier
+                                    .size(tokens.button.minHeight)
+                                    .clip(tokens.shapes.pill)
+                                    .clickable(role = Role.RadioButton) {
+                                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                        selectedColor = color
+                                    },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(if (isSelected) 30.dp else 22.dp)
+                                        .clip(tokens.shapes.pill)
+                                        .background(color)
+                                        .then(
+                                            when {
+                                                isSelected -> Modifier.border(2.5.dp, tokens.colors.primary, tokens.shapes.pill)
+                                                color == Color.Black -> Modifier.border(1.dp, tokens.colors.outlineVariant, tokens.shapes.pill)
+                                                else -> Modifier
+                                            }
+                                        )
                                 )
-                                .clickable {
-                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                    selectedColor = color
-                                }
-                        )
+                            }
+                        }
                     }
                 }
             }

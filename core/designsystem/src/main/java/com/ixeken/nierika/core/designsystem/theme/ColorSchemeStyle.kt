@@ -1,23 +1,31 @@
 package com.ixeken.nierika.core.designsystem.theme
 
+import androidx.annotation.StringRes
+import androidx.compose.runtime.Immutable
+import com.ixeken.nierika.core.designsystem.R
+
 /**
  * Estilos de paleta de color oficial de Material Design 3 (Dynamic + 13 semillas tonales de Material Theme Builder).
  */
-enum class ColorSchemeStyle(val id: String) {
-    DYNAMIC("dynamic"),
-    MONOCHROME("monochrome"),
-    PINK("pink"),
-    ROSE("rose"),
-    RED("red"),
-    ORANGE("orange"),
-    YELLOW("yellow"),
-    CHARTREUSE("chartreuse"),
-    GREEN("green"),
-    TEAL("teal"),
-    CYAN("cyan"),
-    BLUE("blue"),
-    INDIGO("indigo"),
-    PURPLE("purple");
+@Immutable
+enum class ColorSchemeStyle(
+    val id: String,
+    @get:StringRes val titleRes: Int
+) {
+    DYNAMIC("dynamic", R.string.theme_name_dynamic),
+    MONOCHROME("monochrome", R.string.theme_name_monochrome),
+    PINK("pink", R.string.theme_name_pink),
+    ROSE("rose", R.string.theme_name_rose),
+    RED("red", R.string.theme_name_red),
+    ORANGE("orange", R.string.theme_name_orange),
+    YELLOW("yellow", R.string.theme_name_yellow),
+    CHARTREUSE("chartreuse", R.string.theme_name_chartreuse),
+    GREEN("green", R.string.theme_name_green),
+    TEAL("teal", R.string.theme_name_teal),
+    CYAN("cyan", R.string.theme_name_cyan),
+    BLUE("blue", R.string.theme_name_blue),
+    INDIGO("indigo", R.string.theme_name_indigo),
+    PURPLE("purple", R.string.theme_name_purple);
 
     companion object {
         fun fromId(id: String): ColorSchemeStyle {

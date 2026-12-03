@@ -40,7 +40,24 @@ class NierikaMotionScheme<T>(
     fun <V> slowEffectsSpec(): FiniteAnimationSpec<V> = slowEffectsSpec as FiniteAnimationSpec<V>
 
     companion object {
+        /**
+         * Esquema Expresivo: Física con rebote elástico acentuado (DampingRatioMediumBouncy)
+         * para hacer notorias las transiciones, morphing de siluetas y retroalimentación táctil.
+         */
         fun <T> expressive(): NierikaMotionScheme<T> = NierikaMotionScheme(
+            fastSpatialSpec = spring(stiffness = Spring.StiffnessMediumLow, dampingRatio = Spring.DampingRatioMediumBouncy),
+            defaultSpatialSpec = spring(stiffness = Spring.StiffnessLow, dampingRatio = Spring.DampingRatioMediumBouncy),
+            slowSpatialSpec = spring(stiffness = Spring.StiffnessVeryLow, dampingRatio = Spring.DampingRatioMediumBouncy),
+            fastEffectsSpec = spring(stiffness = Spring.StiffnessMediumLow),
+            defaultEffectsSpec = spring(stiffness = Spring.StiffnessLow),
+            slowEffectsSpec = spring(stiffness = Spring.StiffnessVeryLow)
+        )
+
+        /**
+         * Esquema Estándar: Comportamiento equilibrado y fluido con sobreimpulso sutil (DampingRatioLowBouncy),
+         * correspondiente a la física calibrada de base del sistema.
+         */
+        fun <T> standard(): NierikaMotionScheme<T> = NierikaMotionScheme(
             fastSpatialSpec = spring(stiffness = Spring.StiffnessMediumLow, dampingRatio = Spring.DampingRatioLowBouncy),
             defaultSpatialSpec = spring(stiffness = Spring.StiffnessLow, dampingRatio = Spring.DampingRatioLowBouncy),
             slowSpatialSpec = spring(stiffness = Spring.StiffnessVeryLow, dampingRatio = Spring.DampingRatioLowBouncy),
@@ -49,19 +66,32 @@ class NierikaMotionScheme<T>(
             slowEffectsSpec = spring(stiffness = Spring.StiffnessVeryLow)
         )
 
-        fun <T> standard(): NierikaMotionScheme<T> = NierikaMotionScheme(
-            fastSpatialSpec = spring(stiffness = Spring.StiffnessMediumLow, dampingRatio = Spring.DampingRatioNoBouncy),
-            defaultSpatialSpec = spring(stiffness = Spring.StiffnessLow, dampingRatio = Spring.DampingRatioNoBouncy),
-            slowSpatialSpec = spring(stiffness = Spring.StiffnessVeryLow, dampingRatio = Spring.DampingRatioNoBouncy),
-            fastEffectsSpec = spring(stiffness = Spring.StiffnessMediumLow),
-            defaultEffectsSpec = spring(stiffness = Spring.StiffnessLow),
-            slowEffectsSpec = spring(stiffness = Spring.StiffnessVeryLow)
+        /**
+         * Esquema Reducido: Física de alta rigidez (StiffnessHigh) y amortiguación crítica sin rebote (DampingRatioNoBouncy),
+         * permitiendo liquidar transiciones en menos de un fotograma para máximo rendimiento y accesibilidad.
+         */
+        fun <T> reduced(): NierikaMotionScheme<T> = NierikaMotionScheme(
+            fastSpatialSpec = spring(stiffness = Spring.StiffnessHigh, dampingRatio = Spring.DampingRatioNoBouncy),
+            defaultSpatialSpec = spring(stiffness = Spring.StiffnessHigh, dampingRatio = Spring.DampingRatioNoBouncy),
+            slowSpatialSpec = spring(stiffness = Spring.StiffnessHigh, dampingRatio = Spring.DampingRatioNoBouncy),
+            fastEffectsSpec = spring(stiffness = Spring.StiffnessHigh),
+            defaultEffectsSpec = spring(stiffness = Spring.StiffnessHigh),
+            slowEffectsSpec = spring(stiffness = Spring.StiffnessHigh)
         )
+
+        /**
+         * Resuelve el esquema correspondiente a partir de la preferencia MotionStyle.
+         */
+        fun <T> fromStyle(style: MotionStyle): NierikaMotionScheme<T> = when (style) {
+            MotionStyle.EXPRESSIVE -> expressive()
+            MotionStyle.STANDARD -> standard()
+            MotionStyle.REDUCED -> reduced()
+        }
     }
 }
 
 val LocalNierikaMotionScheme = staticCompositionLocalOf<NierikaMotionScheme<*>> {
-    NierikaMotionScheme.expressive<Any>()
+    NierikaMotionScheme.standard<Any>()
 }
 
 /**

@@ -10,6 +10,7 @@ import android.os.Bundle
 import android.view.WindowManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
+import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
@@ -21,7 +22,6 @@ import androidx.compose.material3.MaterialTheme
 import com.ixeken.nierika.core.designsystem.theme.nierikaMotionScheme
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -32,20 +32,26 @@ import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.paging.compose.collectAsLazyPagingItems
 import coil3.ImageLoader
 import coil3.compose.setSingletonImageLoaderFactory
 import coil3.disk.DiskCache
 import coil3.disk.directory
 import coil3.memory.MemoryCache
+import coil3.memoryCacheMaxSizePercentWhileInBackground
 import coil3.gif.AnimatedImageDecoder
 import coil3.video.VideoFrameDecoder
 import com.ixeken.nierika.core.designsystem.R
+import com.ixeken.nierika.feature.settings.toNierikaBadgeSpec
 import com.ixeken.nierika.core.designsystem.component.AppLockOverlay
-import com.ixeken.nierika.core.designsystem.theme.NierikaTheme
-import com.ixeken.nierika.core.designsystem.theme.getAppFontFamilyByName
-import com.ixeken.nierika.core.designsystem.util.BiometricHelper
 import com.ixeken.nierika.core.designsystem.theme.ColorSchemeStyle
+import com.ixeken.nierika.core.designsystem.theme.MotionStyle
+import com.ixeken.nierika.core.designsystem.theme.NierikaTheme
+import com.ixeken.nierika.core.designsystem.theme.PaletteStyle
+import com.ixeken.nierika.core.designsystem.theme.getAppFontFamilyByName
+import com.ixeken.nierika.core.designsystem.theme.resolveDarkTheme
+import com.ixeken.nierika.core.designsystem.util.BiometricHelper
 import com.ixeken.nierika.feature.timeline.TimelineScreen
 import com.ixeken.nierika.feature.timeline.TimelineViewModel
 import dagger.hilt.android.AndroidEntryPoint
@@ -54,12 +60,6 @@ import dagger.hilt.android.AndroidEntryPoint
 class MainActivity : FragmentActivity() {
 
     private val timelineViewModel: TimelineViewModel by viewModels()
-    var onUserLeaveHintListener: (() -> Unit)? = null
-
-    override fun onUserLeaveHint() {
-        super.onUserLeaveHint()
-        onUserLeaveHintListener?.invoke()
-    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -115,6 +115,7 @@ class MainActivity : FragmentActivity() {
                             .maxSizePercent(context, 0.35)
                             .build()
                     }
+                    .memoryCacheMaxSizePercentWhileInBackground(0.25)
                     .diskCache {
                         DiskCache.Builder()
                             .directory(context.cacheDir.resolve("image_cache"))
@@ -130,13 +131,30 @@ class MainActivity : FragmentActivity() {
                     .build()
             }
 
-            val userPreferences by timelineViewModel.userPreferences.collectAsState()
+            val userPreferences by timelineViewModel.userPreferences.collectAsStateWithLifecycle()
+            val isDarkTheme = resolveDarkTheme(userPreferences.themeMode.toExplicitDarkThemeOrNull())
             val fontFamily = remember(userPreferences.selectedFontFamily) {
                 getAppFontFamilyByName(userPreferences.selectedFontFamily)
             }
 
             var isUnlocked by remember { mutableStateOf(!userPreferences.isAppLockEnabled) }
             var isAuthenticatingBiometric by remember { mutableStateOf(false) }
+
+            // Sincronizar estilo de barras del sistema segun el modo de tema efectivo de la aplicacion
+            LaunchedEffect(isDarkTheme) {
+                enableEdgeToEdge(
+                    statusBarStyle = if (isDarkTheme) {
+                        SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
+                    } else {
+                        SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT)
+                    },
+                    navigationBarStyle = if (isDarkTheme) {
+                        SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
+                    } else {
+                        SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT)
+                    }
+                )
+            }
 
             // Configurar FLAG_SECURE para evitar vista previa (recents thumbnail) si la app esta bloqueada
             LaunchedEffect(userPreferences.isAppLockEnabled) {
@@ -193,15 +211,30 @@ class MainActivity : FragmentActivity() {
                 }
             }
 
+            val mediaBadgeSpec = remember(
+                userPreferences.mediaBadgeDisplay,
+                userPreferences.hazePerformanceProfile
+            ) {
+                userPreferences.mediaBadgeDisplay.toNierikaBadgeSpec(userPreferences.hazePerformanceProfile)
+            }
+
             NierikaTheme(
-                darkTheme = userPreferences.isDarkTheme,
+                darkTheme = isDarkTheme,
                 dynamicColor = userPreferences.useDynamicColor,
                 themeStyle = ColorSchemeStyle.fromId(userPreferences.selectedThemeId),
+                paletteStyle = PaletteStyle.fromId(userPreferences.paletteStyle),
+                pureBlack = userPreferences.isPureBlack,
                 fontFamily = fontFamily,
-                fontScaleMultiplier = userPreferences.fontScaleMultiplier
+                fontScaleMultiplier = userPreferences.fontScaleMultiplier,
+                blurIntensity = userPreferences.blurIntensity,
+                motionStyle = MotionStyle.fromId(userPreferences.motionStyle),
+                mediaBadgeSpec = mediaBadgeSpec
             ) {
-                val uiState by timelineViewModel.uiState.collectAsState()
+                val uiState by timelineViewModel.uiState.collectAsStateWithLifecycle()
+                val startupNewVersion by timelineViewModel.startupUpdateDialog.collectAsStateWithLifecycle()
                 val pagingItems = timelineViewModel.mediaPagingData.collectAsLazyPagingItems()
+                var isStartupModalOpen by remember { mutableStateOf(false) }
+                val isAppEffectivelyUnlocked = !userPreferences.isAppLockEnabled || isUnlocked
 
                 val permissionsArray = remember { requiredPermissions }
 
@@ -221,17 +254,20 @@ class MainActivity : FragmentActivity() {
                     onSortOrderChange = timelineViewModel::onSortOrderSelected,
                     onFilterChange = timelineViewModel::onFilterSelected,
                     onLayoutModeChange = timelineViewModel::onLayoutModeSelected,
+                    onGroupPeriodChange = timelineViewModel::onGroupPeriodSelected,
                     onShowDatesInGridChange = timelineViewModel::onToggleShowDatesInGrid,
                     onToggleSideSheet = timelineViewModel::onToggleSideSheet,
                     isPickerMode = isPickerMode,
                     allowMultiplePick = allowMultiplePick,
                     onPickMedia = if (isPickerMode) handleMediaPicked else null,
                     initialViewUri = viewUri,
+                    isAppUnlocked = isAppEffectivelyUnlocked,
                     onDismissExternalView = {
                         if (isViewMode) {
                             finish()
                         }
-                    }
+                    },
+                    onStartupModalVisibilityChange = { isStartupModalOpen = it }
                 )
 
                 val motionScheme = MaterialTheme.nierikaMotionScheme
@@ -251,30 +287,35 @@ class MainActivity : FragmentActivity() {
                     )
                 }
 
-                // Verificacion silenciosa de actualizaciones al inicio si el usuario lo activo
+                // Verificacion silenciosa de actualizaciones al inicio con guardas de contexto y enfriamiento 24h
                 val uriHandler = androidx.compose.ui.platform.LocalUriHandler.current
-                var startupNewVersion by remember { mutableStateOf<com.ixeken.nierika.feature.settings.util.UpdateResult.NewVersion?>(null) }
+                val canCheckUpdatesOnStart = userPreferences.arePreferencesLoaded &&
+                    userPreferences.checkUpdateOnStart &&
+                    userPreferences.hasCompletedWalkthrough &&
+                    uiState.permissionGranted &&
+                    isAppEffectivelyUnlocked &&
+                    !isPickerMode &&
+                    !isViewMode &&
+                    !isStartupModalOpen
 
-                LaunchedEffect(userPreferences.checkUpdateOnStart) {
-                    if (userPreferences.checkUpdateOnStart) {
-                        val result = com.ixeken.nierika.feature.settings.util.GitHubUpdateChecker.checkForUpdates(this@MainActivity)
-                        if (result is com.ixeken.nierika.feature.settings.util.UpdateResult.NewVersion) {
-                            startupNewVersion = result
-                        }
+                LaunchedEffect(canCheckUpdatesOnStart) {
+                    if (canCheckUpdatesOnStart) {
+                        timelineViewModel.checkForStartupUpdates()
                     }
                 }
 
                 com.ixeken.nierika.feature.settings.NewVersionAvailableDialog(
-                    newVersion = startupNewVersion,
+                    newVersion = if (isAppEffectivelyUnlocked && !isStartupModalOpen) startupNewVersion else null,
                     onViewRelease = { releaseUrl ->
-                        startupNewVersion = null
+                        timelineViewModel.dismissStartupUpdateDialog()
                         try {
                             uriHandler.openUri(releaseUrl)
                         } catch (_: Exception) {
                             // Fail-safe silencioso si no se encuentra un navegador disponible
                         }
                     },
-                    onDismiss = { startupNewVersion = null }
+                    onSkipVersion = timelineViewModel::skipUpdateVersion,
+                    onDismiss = timelineViewModel::dismissStartupUpdateDialog
                 )
             }
         }

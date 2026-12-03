@@ -22,24 +22,15 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.Calculate
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.CollectionsBookmark
-import androidx.compose.material.icons.filled.EditNote
-import androidx.compose.material.icons.filled.Photo
-import androidx.compose.material.icons.filled.PhotoLibrary
-import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SheetState
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -59,8 +50,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.ixeken.nierika.core.designsystem.icon.NierikaIcons
 import com.ixeken.nierika.core.designsystem.R
 import com.ixeken.nierika.core.designsystem.component.NierikaConnectedFlowButtonGroup
+import com.ixeken.nierika.core.designsystem.component.NierikaModalBottomSheet
 import com.ixeken.nierika.core.designsystem.theme.nierikaMotionScheme
 import com.ixeken.nierika.core.domain.model.AppIconStyle
 import com.ixeken.nierika.core.domain.model.AppLabelOption
@@ -69,6 +62,7 @@ import com.ixeken.nierika.core.domain.model.AppLauncherAlias
 import com.ixeken.nierika.feature.settings.util.getDrawableRes
 import com.ixeken.nierika.feature.settings.util.getTitleRes
 import com.ixeken.nierika.feature.settings.util.getLabelRes
+import com.ixeken.nierika.core.designsystem.theme.tokens.tokens
 
 /**
  * Bottom Sheet modal de Material 3 Expressive que permite personalizar el icono y la etiqueta
@@ -86,13 +80,15 @@ fun AppIconSelectionBottomSheet(
     currentAlias: AppLauncherAlias,
     onAliasSelected: (AppLauncherAlias) -> Unit,
     onDismiss: () -> Unit,
-    sheetState: SheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    sheetState: SheetState = rememberBottomSheetState(
+        initialValue = SheetValue.Hidden,
+        enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded)
+    )
 ) {
-    if (!isVisible) return
-
     val motionScheme = MaterialTheme.nierikaMotionScheme
     val haptic = LocalHapticFeedback.current
     val context = LocalContext.current
+    val tokens = MaterialTheme.tokens
 
     val initialIcon = currentAlias.iconStyle
     val initialLabel = if (currentAlias.labelOption == AppLabelOption.CAMERA) {
@@ -107,41 +103,34 @@ fun AppIconSelectionBottomSheet(
     val allIcons = remember { AppIconStyle.entries }
     val allLabels = remember { AppLabelOption.entries.filter { it != AppLabelOption.CAMERA } }
 
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-        contentColor = MaterialTheme.colorScheme.onSurface,
-        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
-        dragHandle = {
-            BottomSheetDefaults.DragHandle(
-                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)
-            )
-        }
+    NierikaModalBottomSheet(
+        isVisible = isVisible,
+        onDismiss = onDismiss,
+        sheetState = sheetState
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp)
-                .padding(bottom = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+                .padding(horizontal = tokens.screen.horizontalMargin)
+                .padding(bottom = tokens.spacing.screenPadding),
+            verticalArrangement = Arrangement.spacedBy(tokens.spacing.mediumGap)
         ) {
             // Cabecera compacta
             Column {
                 Text(
                     text = stringResource(R.string.app_icon_bs_title),
-                    color = MaterialTheme.colorScheme.onSurface,
-                    fontSize = 20.sp,
+                    color = tokens.colors.onSurface,
+                    style = tokens.typography.title,
                     fontWeight = FontWeight.Bold
                 )
 
-                Spacer(modifier = Modifier.height(2.dp))
+                Spacer(modifier = Modifier.height(tokens.spacing.inlineGap / 2))
 
                 Text(
                     text = stringResource(R.string.app_icon_bs_subtitle),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    fontSize = 12.sp
+                    color = tokens.colors.onSurfaceVariant,
+                    style = tokens.typography.label
                 )
             }
 
@@ -152,44 +141,44 @@ fun AppIconSelectionBottomSheet(
             ) {
                 Box(
                     modifier = Modifier
-                        .size(56.dp)
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+                        .size(tokens.spacing.touchTargetMin + tokens.spacing.elementGap)
+                        .clip(tokens.shapes.medium)
+                        .background(tokens.colors.surfaceContainerHigh),
                     contentAlignment = Alignment.Center
                 ) {
                     Image(
                         painter = painterResource(id = draftIcon.getDrawableRes()),
                         contentDescription = null,
-                        modifier = Modifier.size(40.dp)
+                        modifier = Modifier.size(tokens.spacing.touchTargetMin - tokens.spacing.elementGap)
                     )
                 }
 
-                Spacer(modifier = Modifier.height(4.dp))
+                Spacer(modifier = Modifier.height(tokens.spacing.inlineGap))
 
                 Text(
                     text = stringResource(draftLabel.getLabelRes()),
-                    color = MaterialTheme.colorScheme.onSurface,
-                    fontSize = 14.sp,
+                    color = tokens.colors.onSurface,
+                    style = tokens.typography.body,
                     fontWeight = FontWeight.Bold,
                     textAlign = TextAlign.Center
                 )
             }
 
             // Sección 1: Selector de Icono compacto (solo glifo)
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(tokens.spacing.elementGap)) {
                 Text(
                     text = stringResource(R.string.app_icon_section_icon),
-                    color = MaterialTheme.colorScheme.primary,
-                    fontSize = 12.sp,
+                    color = tokens.colors.primary,
+                    style = tokens.typography.label,
                     fontWeight = FontWeight.Bold,
                     letterSpacing = 1.sp,
-                    modifier = Modifier.padding(start = 4.dp)
+                    modifier = Modifier.padding(start = tokens.spacing.inlineGap)
                 )
 
                 LazyRow(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    contentPadding = PaddingValues(horizontal = 2.dp)
+                    horizontalArrangement = Arrangement.spacedBy(tokens.spacing.elementGap + tokens.spacing.inlineGap / 2),
+                    contentPadding = PaddingValues(horizontal = tokens.spacing.inlineGap / 2)
                 ) {
                     items(
                         items = allIcons,
@@ -208,24 +197,24 @@ fun AppIconSelectionBottomSheet(
                             label = "iconScale"
                         )
 
-                        val shape = RoundedCornerShape(15.dp)
+                        val shape = tokens.shapes.medium
 
                         Box(
                             contentAlignment = Alignment.Center,
                             modifier = Modifier
-                                .size(56.dp)
+                                .size(tokens.spacing.touchTargetMin + tokens.spacing.elementGap)
                                 .scale(cardScale)
                                 .clip(shape)
                                 .border(
                                     width = borderWidth,
-                                    color = if (isSelected) MaterialTheme.colorScheme.primary else Color.Transparent,
+                                    color = if (isSelected) tokens.colors.primary else Color.Transparent,
                                     shape = shape
                                 )
                                 .background(
                                     if (isSelected) {
-                                        MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)
+                                        tokens.colors.primaryContainer.copy(alpha = 0.5f)
                                     } else {
-                                        MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.5f)
+                                        tokens.colors.surfaceContainerHighest.copy(alpha = 0.5f)
                                     }
                                 )
                                 .clickable {
@@ -241,15 +230,15 @@ fun AppIconSelectionBottomSheet(
                         ) {
                             Box(
                                 modifier = Modifier
-                                    .size(44.dp)
-                                    .clip(RoundedCornerShape(12.dp))
-                                    .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+                                    .size(tokens.spacing.touchTargetMin - tokens.spacing.inlineGap)
+                                    .clip(tokens.shapes.small)
+                                    .background(tokens.colors.surfaceContainerHigh),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Image(
                                     painter = painterResource(id = iconStyle.getDrawableRes()),
                                     contentDescription = stringResource(iconStyle.getTitleRes()),
-                                    modifier = Modifier.size(32.dp)
+                                    modifier = Modifier.size(tokens.spacing.sectionGap + tokens.spacing.elementGap)
                                 )
                             }
                         }
@@ -258,14 +247,14 @@ fun AppIconSelectionBottomSheet(
             }
 
             // Sección 2: Selector de Etiqueta (Nombre) con Flow Button Group compacto
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(tokens.spacing.elementGap)) {
                 Text(
                     text = stringResource(R.string.app_icon_section_label),
-                    color = MaterialTheme.colorScheme.primary,
-                    fontSize = 12.sp,
+                    color = tokens.colors.primary,
+                    style = tokens.typography.label,
                     fontWeight = FontWeight.Bold,
                     letterSpacing = 1.sp,
-                    modifier = Modifier.padding(start = 4.dp)
+                    modifier = Modifier.padding(start = tokens.spacing.inlineGap)
                 )
 
                 NierikaConnectedFlowButtonGroup(
@@ -286,22 +275,22 @@ fun AppIconSelectionBottomSheet(
                     },
                     iconProvider = { labelOption ->
                         when (labelOption) {
-                            AppLabelOption.NIERIKA -> Icons.Filled.AutoAwesome
-                            AppLabelOption.GALLERY -> Icons.Filled.PhotoLibrary
-                            AppLabelOption.PHOTOS -> Icons.Filled.Photo
-                            AppLabelOption.LIBRARY -> Icons.Filled.CollectionsBookmark
-                            AppLabelOption.CAMERA -> Icons.Filled.Photo
-                            AppLabelOption.CALCULATOR, AppLabelOption.NEPO -> Icons.Filled.Calculate
-                            AppLabelOption.NOTES, AppLabelOption.DRAFTO -> Icons.Filled.EditNote
+                            AppLabelOption.NIERIKA -> NierikaIcons.AutoAwesome
+                            AppLabelOption.GALLERY -> NierikaIcons.GalleryThumbnail
+                            AppLabelOption.PHOTOS -> NierikaIcons.Photo
+                            AppLabelOption.LIBRARY -> NierikaIcons.PermMedia
+                            AppLabelOption.CAMERA -> NierikaIcons.PhotoCamera
+                            AppLabelOption.CALCULATOR, AppLabelOption.NEPO -> NierikaIcons.Calculate
+                            AppLabelOption.NOTES, AppLabelOption.DRAFTO -> NierikaIcons.EditNote
                         }
                     },
-                    contentPadding = PaddingValues(vertical = 6.dp, horizontal = 12.dp),
+                    contentPadding = PaddingValues(vertical = tokens.spacing.inlineGap + tokens.spacing.inlineGap / 2, horizontal = tokens.spacing.mediumGap),
                     fontSize = 12.sp,
                     iconSize = 15.dp
                 )
             }
 
-            Spacer(modifier = Modifier.height(2.dp))
+            Spacer(modifier = Modifier.height(tokens.spacing.inlineGap / 2))
 
             // Botón de Confirmación para aplicar los cambios de alias sin cierres prematuros
             Button(
@@ -315,22 +304,22 @@ fun AppIconSelectionBottomSheet(
                 },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(46.dp),
-                shape = RoundedCornerShape(23.dp),
+                    .height(tokens.button.minHeight),
+                shape = tokens.button.corner,
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    contentColor = MaterialTheme.colorScheme.onPrimary
+                    containerColor = tokens.button.primaryFill,
+                    contentColor = tokens.button.onPrimary
                 )
             ) {
                 Icon(
-                    imageVector = Icons.Filled.Check,
+                    painter = painterResource(NierikaIcons.Check),
                     contentDescription = null,
-                    modifier = Modifier.size(18.dp)
+                    modifier = Modifier.size(tokens.spacing.mediumGap + tokens.spacing.inlineGap + tokens.spacing.inlineGap / 2)
                 )
-                Spacer(modifier = Modifier.width(8.dp))
+                Spacer(modifier = Modifier.width(tokens.spacing.elementGap))
                 Text(
                     text = stringResource(R.string.app_icon_action_confirm),
-                    fontSize = 14.sp,
+                    style = tokens.typography.body,
                     fontWeight = FontWeight.Bold
                 )
             }

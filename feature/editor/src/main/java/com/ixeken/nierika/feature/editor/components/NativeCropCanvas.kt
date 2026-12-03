@@ -1,14 +1,21 @@
 package com.ixeken.nierika.feature.editor.components
 
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.BitmapShader
+import android.graphics.Matrix
+import android.graphics.Shader
+import android.net.Uri
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.foundation.Canvas
+import androidx.compose.animation.core.animateRectAsState
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.gestures.detectTransformGestures
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -19,55 +26,61 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.blur
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.PathOperation
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.clipRect
-import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.ShaderBrush
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.input.pointer.positionChange
+import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.exifinterface.media.ExifInterface
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import coil3.request.crossfade
 import com.ixeken.nierika.core.designsystem.theme.nierikaMotionScheme
-import com.ixeken.nierika.feature.editor.model.CropAspectRatio
-
-import androidx.compose.ui.platform.LocalDensity
-
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.size
-import androidx.compose.ui.draw.blur
-import androidx.compose.foundation.gestures.detectDragGestures
-import androidx.compose.runtime.mutableStateListOf
-import androidx.compose.ui.graphics.BlendMode
-import androidx.compose.ui.graphics.StrokeJoin
+import com.ixeken.nierika.core.designsystem.theme.tokens.tokens
 import com.ixeken.nierika.feature.editor.model.CanvasBackgroundMode
+import com.ixeken.nierika.feature.editor.model.CropAspectRatio
+import com.ixeken.nierika.feature.editor.model.DeviceFrameFinish
+import com.ixeken.nierika.feature.editor.model.DeviceFrameFitMode
+import com.ixeken.nierika.feature.editor.model.DeviceFrameOrientation
+import com.ixeken.nierika.feature.editor.model.DeviceFrameType
+import com.ixeken.nierika.feature.editor.model.DeviceScreenGlassColor
+import com.ixeken.nierika.feature.editor.model.DrawBrushMode
 import com.ixeken.nierika.feature.editor.model.DrawPathData
-
+import com.ixeken.nierika.feature.editor.model.TextStickerData
+import com.ixeken.nierika.feature.editor.util.DeviceFrameRenderer
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import kotlin.math.abs
+import kotlin.math.roundToInt
 
 /**
- * Lienzo táctil interactivo en 100% Jetpack Compose para recortar, rotar, reflejar, expandir lienzo y dibujar sobre fotografías.
- * Soporta arrastre directo de esquinas, movimiento del marco, zoom con dos dedos, rotación, adaptación de lienzo y anotaciones a mano alzada.
+ * Lienzo interactivo 100% Jetpack Compose para recorte no destructivo, rotacion, reflejo,
+ * expansion de lienzo y anotaciones sobre fotografias sin dependencias externas ni copias de bitmap.
  */
 @Composable
 fun NativeCropCanvas(
     mediaUri: String,
-    croppedBitmap: Bitmap? = null,
     rotationDegrees: Float,
     isFlippedHorizontally: Boolean,
     isFlippedVertically: Boolean,
     aspectRatio: CropAspectRatio,
+    customAspectRatioPair: Pair<Float, Float>? = null,
+    photoCropBounds: Rect? = null,
+    onCropBoundsChanged: (Rect?) -> Unit = {},
     colorMatrix: ColorMatrix? = null,
     isCropMode: Boolean = true,
     isCanvasExpansionMode: Boolean = false,
@@ -77,229 +90,330 @@ fun NativeCropCanvas(
     canvasBgMode: CanvasBackgroundMode = CanvasBackgroundMode.BLUR,
     canvasBlurRadius: Float = 25f,
     canvasSolidColor: Color = Color.Black,
+    deviceFrameType: DeviceFrameType = DeviceFrameType.NONE,
+    deviceFrameOrientation: DeviceFrameOrientation = DeviceFrameOrientation.PORTRAIT,
+    deviceFrameFitMode: DeviceFrameFitMode = DeviceFrameFitMode.FIT,
+    deviceFrameFinish: DeviceFrameFinish = DeviceFrameFinish.BLACK,
     isDrawingMode: Boolean = false,
     drawingPaths: List<DrawPathData> = emptyList(),
     brushColor: Color = Color.Red,
     strokeWidth: Float = 10f,
-    brushMode: com.ixeken.nierika.feature.editor.model.DrawBrushMode = com.ixeken.nierika.feature.editor.model.DrawBrushMode.PEN,
-    isEraserActive: Boolean = (brushMode == com.ixeken.nierika.feature.editor.model.DrawBrushMode.ERASER),
+    brushMode: DrawBrushMode = DrawBrushMode.PEN,
+    isEraserActive: Boolean = (brushMode == DrawBrushMode.ERASER),
     onAddDrawingPath: (DrawPathData) -> Unit = {},
     isTextMode: Boolean = false,
-    textStickers: List<com.ixeken.nierika.feature.editor.model.TextStickerData> = emptyList(),
-    onUpdateTextSticker: (com.ixeken.nierika.feature.editor.model.TextStickerData) -> Unit = {},
-    onEditTextSticker: (com.ixeken.nierika.feature.editor.model.TextStickerData) -> Unit = {},
+    textStickers: List<TextStickerData> = emptyList(),
+    onStickerGestureStart: () -> Unit = {},
+    onUpdateTextStickerTransient: (TextStickerData) -> Unit = {},
+    onEditTextSticker: (TextStickerData) -> Unit = {},
     onDeleteTextSticker: (String) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
+    val tokens = MaterialTheme.tokens
     val motionScheme = MaterialTheme.nierikaMotionScheme
-    val primaryColor = MaterialTheme.colorScheme.primary
+    val canvasBackground = tokens.colors.background
     val density = LocalDensity.current
-
-    // Estado del marco de recorte arrastrable
-    var cropRectState by remember { mutableStateOf<Rect?>(null) }
-    var imageIntrinsicSize by remember(mediaUri) { mutableStateOf<androidx.compose.ui.geometry.Size?>(null) }
-
-    // Mapa de bits pixelado para la brocha de pixelación
     val context = LocalContext.current
-    var mosaicBitmap by remember { mutableStateOf<Bitmap?>(null) }
 
-    LaunchedEffect(mediaUri, croppedBitmap) {
-        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-            try {
-                val bmp = croppedBitmap ?: run {
-                    val uri = android.net.Uri.parse(mediaUri)
-                    context.contentResolver.openInputStream(uri)?.use { stream ->
-                        android.graphics.BitmapFactory.decodeStream(stream)
-                    }
-                }
-                if (bmp != null) {
-                    val block = (bmp.width / 80).coerceIn(6, 18)
-                    val w = bmp.width
-                    val h = bmp.height
-                    val small = Bitmap.createScaledBitmap(bmp, (w / block).coerceAtLeast(1), (h / block).coerceAtLeast(1), false)
-                    val pixelated = Bitmap.createScaledBitmap(small, w, h, false)
-                    kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
-                        mosaicBitmap = pixelated
-                    }
-                }
-            } catch (_: Exception) {}
-        }
-    }
-
-    // Estado de Zoom y Desplazamiento de la imagen
+    var cropRectState by remember { mutableStateOf<Rect?>(null) }
+    var imageIntrinsicSize by remember(mediaUri) { mutableStateOf<Size?>(null) }
     var zoomScale by remember { mutableFloatStateOf(1f) }
     var panOffset by remember { mutableStateOf(Offset.Zero) }
+
+    // Mapa pixelado bajo demanda respetando orientacion EXIF, rotacion, reflejo y recorte activo
+    var mosaicBitmap by remember(mediaUri, rotationDegrees, isFlippedHorizontally, isFlippedVertically, photoCropBounds) {
+        mutableStateOf<Bitmap?>(null)
+    }
+    val needsMosaic = (isDrawingMode && brushMode == DrawBrushMode.PIXELATE) || drawingPaths.any { it.isPixelate }
+
+    LaunchedEffect(mediaUri, rotationDegrees, isFlippedHorizontally, isFlippedVertically, photoCropBounds, needsMosaic) {
+        if (!needsMosaic || mosaicBitmap != null) return@LaunchedEffect
+        val built = withContext(Dispatchers.IO) {
+            buildOrientedMosaicBitmap(
+                context = context,
+                mediaUri = mediaUri,
+                rotationDegrees = rotationDegrees,
+                flipH = isFlippedHorizontally,
+                flipV = isFlippedVertically,
+                cropBounds = photoCropBounds
+            )
+        }
+        mosaicBitmap = built
+    }
 
     val animatedRotation by animateFloatAsState(
         targetValue = rotationDegrees,
         animationSpec = motionScheme.defaultSpatialSpec(),
-        label = "rotationAnimation"
+        label = "photoRotationAnimation"
     )
-
     val animatedScaleX by animateFloatAsState(
         targetValue = if (isFlippedHorizontally) -1f else 1f,
         animationSpec = motionScheme.defaultSpatialSpec(),
-        label = "scaleXAnimation"
+        label = "photoScaleXAnimation"
     )
-
     val animatedScaleY by animateFloatAsState(
         targetValue = if (isFlippedVertically) -1f else 1f,
         animationSpec = motionScheme.defaultSpatialSpec(),
-        label = "scaleYAnimation"
+        label = "photoScaleYAnimation"
     )
+
+    val resolvedAspectRatio = remember(aspectRatio, customAspectRatioPair) {
+        resolveAspectRatio(aspectRatio, customAspectRatioPair)
+    }
+
+    LaunchedEffect(isCropMode) {
+        if (!isCropMode) {
+            zoomScale = 1f
+            panOffset = Offset.Zero
+        }
+    }
 
     BoxWithConstraints(
         modifier = modifier
             .fillMaxSize()
             .clipToBounds()
-            .background(Color.Black)
-            .pointerInput(Unit) {
-                // Zoom multitáctil y desplazamiento de la imagen de fondo
-                detectTransformGestures { _, pan, zoom, _ ->
-                    zoomScale = (zoomScale * zoom).coerceIn(0.8f, 5f)
-                    panOffset += pan
-                }
-            },
+            .background(canvasBackground),
         contentAlignment = Alignment.Center
     ) {
-        val containerWidth = constraints.maxWidth.toFloat()
-        val containerHeight = constraints.maxHeight.toFloat()
+        val containerWidth = constraints.maxWidth.toFloat().coerceAtLeast(1f)
+        val containerHeight = constraints.maxHeight.toFloat().coerceAtLeast(1f)
 
-        // Factor de escala adaptativo para que la foto encaje al 100% en la pantalla al ser rotada a 90° / 270°
         val rotationFitScale = remember(imageIntrinsicSize, rotationDegrees, containerWidth, containerHeight) {
-            val rawSize = imageIntrinsicSize
-            if (rawSize == null || rawSize.width <= 0f || rawSize.height <= 0f) {
-                1f
-            } else {
-                val isRotated90 = (kotlin.math.abs(rotationDegrees.toInt() / 90) % 2) == 1
-                if (isRotated90) {
-                    val imgW = rawSize.width
-                    val imgH = rawSize.height
-                    val s0 = minOf(containerWidth / imgW, containerHeight / imgH)
-                    val dw = imgW * s0
-                    val dh = imgH * s0
-                    minOf(containerWidth / dh, containerHeight / dw)
-                } else {
-                    1f
-                }
-            }
+            computeRotationFitScale(imageIntrinsicSize, rotationDegrees, containerWidth, containerHeight)
         }
-
         val animatedRotationFitScale by animateFloatAsState(
             targetValue = rotationFitScale,
             animationSpec = motionScheme.defaultSpatialSpec(),
-            label = "rotationFitScaleAnimation"
+            label = "photoRotationFitScale"
         )
 
-        // Límites geométricos exactos de la fotografía renderizada en pantalla (sin franjas negras)
         val imageBounds = remember(imageIntrinsicSize, rotationDegrees, rotationFitScale, containerWidth, containerHeight) {
-            val rawSize = imageIntrinsicSize
-            if (rawSize == null || rawSize.width <= 0f || rawSize.height <= 0f) {
-                Rect(0f, 0f, containerWidth, containerHeight)
-            } else {
-                val isRotated90 = (kotlin.math.abs(rotationDegrees.toInt() / 90) % 2) == 1
-                val imgW = rawSize.width
-                val imgH = rawSize.height
-                val s0 = minOf(containerWidth / imgW, containerHeight / imgH)
-                val dw = imgW * s0
-                val dh = imgH * s0
-
-                val (dispW, dispH) = if (isRotated90) {
-                    Pair(dh * rotationFitScale, dw * rotationFitScale)
-                } else {
-                    Pair(dw, dh)
-                }
-
-                val left = (containerWidth - dispW) / 2f
-                val top = (containerHeight - dispH) / 2f
-                Rect(left, top, left + dispW, top + dispH)
-            }
+            computeFittedMediaBounds(imageIntrinsicSize, rotationDegrees, rotationFitScale, containerWidth, containerHeight)
         }
 
-        // Límites geométricos exactos en tiempo real de la foto incluyendo transformaciones (zoom, pan, rotación)
-        val effectiveImageBounds = remember(imageBounds, zoomScale, panOffset, animatedRotationFitScale) {
-            val photoCenter = imageBounds.center + panOffset
-            val photoWidth = imageBounds.width * zoomScale * animatedRotationFitScale
-            val photoHeight = imageBounds.height * zoomScale * animatedRotationFitScale
-            Rect(
-                photoCenter.x - photoWidth / 2f,
-                photoCenter.y - photoHeight / 2f,
-                photoCenter.x + photoWidth / 2f,
-                photoCenter.y + photoHeight / 2f
-            )
-        }
+        val baseImgW = imageIntrinsicSize?.let {
+            val s0 = minOf(containerWidth / it.width, containerHeight / it.height)
+            it.width * s0
+        } ?: containerWidth
+        val baseImgH = imageIntrinsicSize?.let {
+            val s0 = minOf(containerWidth / it.width, containerHeight / it.height)
+            it.height * s0
+        } ?: containerHeight
 
-        // Inicializar o recalcular el marco de recorte limitado estrictamente a la foto
-        LaunchedEffect(aspectRatio, imageBounds) {
-            val availableW = imageBounds.width
-            val availableH = imageBounds.height
-            val targetRatio = aspectRatio.ratio
+        LaunchedEffect(isCropMode, resolvedAspectRatio, imageBounds, photoCropBounds) {
+            if (!isCropMode && cropRectState != null) return@LaunchedEffect
+            val availW = imageBounds.width
+            val availH = imageBounds.height
+            if (availW <= 1f || availH <= 1f) return@LaunchedEffect
 
-            val (rectW, rectH) = if (targetRatio != null) {
-                if (availableW / availableH > targetRatio) {
-                    Pair(availableH * targetRatio, availableH)
-                } else {
-                    Pair(availableW, availableW / targetRatio)
+            val (rectW, rectH) = when {
+                resolvedAspectRatio != null -> {
+                    if (availW / availH > resolvedAspectRatio) {
+                        Pair(availH * resolvedAspectRatio, availH)
+                    } else {
+                        Pair(availW, availW / resolvedAspectRatio)
+                    }
                 }
-            } else {
-                Pair(availableW, availableH)
+                photoCropBounds != null -> Pair(photoCropBounds.width * availW, photoCropBounds.height * availH)
+                else -> Pair(availW, availH)
             }
 
-            val left = imageBounds.left + (availableW - rectW) / 2f
-            val top = imageBounds.top + (availableH - rectH) / 2f
-            cropRectState = Rect(left, top, left + rectW, top + rectH)
-        }
+            val left = if (photoCropBounds != null && resolvedAspectRatio == null) {
+                imageBounds.left + photoCropBounds.left * availW
+            } else {
+                imageBounds.left + (availW - rectW) / 2f
+            }
+            val top = if (photoCropBounds != null && resolvedAspectRatio == null) {
+                imageBounds.top + photoCropBounds.top * availH
+            } else {
+                imageBounds.top + (availH - rectH) / 2f
+            }
 
-        // Garantizar que el marco de recorte nunca se salga de la foto visible al hacer zoom o pan
-        LaunchedEffect(effectiveImageBounds) {
-            cropRectState?.let { current ->
-                val minSize = 100f
-                val clampedLeft = current.left.coerceIn(effectiveImageBounds.left, (effectiveImageBounds.right - minSize).coerceAtLeast(effectiveImageBounds.left))
-                val clampedTop = current.top.coerceIn(effectiveImageBounds.top, (effectiveImageBounds.bottom - minSize).coerceAtLeast(effectiveImageBounds.top))
-                val clampedRight = current.right.coerceIn((clampedLeft + minSize).coerceAtMost(effectiveImageBounds.right), effectiveImageBounds.right)
-                val clampedBottom = current.bottom.coerceIn((clampedTop + minSize).coerceAtMost(effectiveImageBounds.bottom), effectiveImageBounds.bottom)
-                if (clampedLeft != current.left || clampedTop != current.top || clampedRight != current.right || clampedBottom != current.bottom) {
-                    cropRectState = Rect(clampedLeft, clampedTop, clampedRight, clampedBottom)
-                }
+            val newCrop = Rect(left, top, left + rectW, top + rectH)
+            cropRectState = newCrop
+            if (isCropMode) {
+                onCropBoundsChanged(normalizeCropRect(newCrop, imageBounds))
             }
         }
 
         val currentCropRect = cropRectState ?: imageBounds
 
-        val context = LocalContext.current
-        val imageRequest = remember(mediaUri, croppedBitmap) {
+        // Previsualizacion WYSIWYG del recorte no destructivo al salir de Crop
+        val isRotated90 = (abs(rotationDegrees.toInt() / 90) % 2) == 1
+        val dispW = if (isRotated90) baseImgH * rotationFitScale else baseImgW
+        val dispH = if (isRotated90) baseImgW * rotationFitScale else baseImgH
+
+        val isCroppedPreview = !isCropMode && photoCropBounds != null &&
+            (photoCropBounds.left > 0.005f || photoCropBounds.top > 0.005f ||
+                photoCropBounds.right < 0.995f || photoCropBounds.bottom < 0.995f)
+
+        val cropPixelW = if (isCroppedPreview) (dispW * photoCropBounds.width).coerceAtLeast(10f) else dispW
+        val cropPixelH = if (isCroppedPreview) (dispH * photoCropBounds.height).coerceAtLeast(10f) else dispH
+        val cropFitScale = if (isCroppedPreview && cropPixelW > 0f && cropPixelH > 0f) {
+            minOf(containerWidth / cropPixelW, containerHeight / cropPixelH)
+        } else {
+            1f
+        }
+        val displayBoxW = cropPixelW * cropFitScale
+        val displayBoxH = cropPixelH * cropFitScale
+
+        val cropCenterX = if (isCroppedPreview) (photoCropBounds.left + photoCropBounds.right) / 2f else 0.5f
+        val cropCenterY = if (isCroppedPreview) (photoCropBounds.top + photoCropBounds.bottom) / 2f else 0.5f
+        val cropOffsetX = (0.5f - cropCenterX) * (dispW * cropFitScale)
+        val cropOffsetY = (0.5f - cropCenterY) * (dispH * cropFitScale)
+
+        val imageRequest = remember(mediaUri) {
             ImageRequest.Builder(context)
-                .data(croppedBitmap ?: mediaUri)
-                .crossfade(true)
+                .data(mediaUri)
+                .crossfade(false)
                 .build()
         }
+        val colorFilter = remember(colorMatrix) { colorMatrix?.let { ColorFilter.colorMatrix(it) } }
 
-        val isCanvasActive = (isCanvasExpansionMode || isCanvasEnabled) && (canvasPaddingX > 0f || canvasPaddingY > 0f)
+        val hasDeviceFrame = deviceFrameType != DeviceFrameType.NONE
+        val isCanvasActive = !isCropMode && (
+            (hasDeviceFrame && (isCanvasExpansionMode || isCanvasEnabled)) ||
+                ((isCanvasExpansionMode || isCanvasEnabled) && (canvasPaddingX > 0f || canvasPaddingY > 0f))
+            )
 
-        if (isCanvasActive) {
-            // Renderizado del lienzo extendido por ejes X e Y
-            val rawW = imageBounds.width.coerceAtLeast(1f)
-            val rawH = imageBounds.height.coerceAtLeast(1f)
-            val totalW = rawW * (1f + canvasPaddingX)
-            val totalH = rawH * (1f + canvasPaddingY)
-            val scaleToFit = minOf(containerWidth / totalW, containerHeight / totalH).coerceAtLeast(0.01f)
-            val canvasW = totalW * scaleToFit
-            val canvasH = totalH * scaleToFit
+        val devicePreviewLayout = remember(
+            isCanvasActive,
+            hasDeviceFrame,
+            displayBoxW,
+            displayBoxH,
+            deviceFrameType,
+            deviceFrameOrientation,
+            canvasPaddingX,
+            canvasPaddingY,
+            containerWidth,
+            containerHeight
+        ) {
+            if (isCanvasActive && hasDeviceFrame) {
+                val baseLayout = DeviceFrameRenderer.computeLayout(
+                    sourceWidth = displayBoxW,
+                    sourceHeight = displayBoxH,
+                    frameType = deviceFrameType,
+                    orientation = deviceFrameOrientation,
+                    paddingX = canvasPaddingX,
+                    paddingY = canvasPaddingY,
+                    maxDimension = Float.MAX_VALUE
+                )
+                val fitScale = minOf(
+                    containerWidth / baseLayout.canvasWidth.toFloat().coerceAtLeast(1f),
+                    containerHeight / baseLayout.canvasHeight.toFloat().coerceAtLeast(1f)
+                ).coerceAtLeast(0.01f)
+                baseLayout.scaledBy(fitScale)
+            } else {
+                null
+            }
+        }
+
+        if (isCanvasActive && devicePreviewLayout != null) {
+            val spatialFloatSpec = motionScheme.defaultSpatialSpec<Float>()
+            val spatialRectSpec = motionScheme.defaultSpatialSpec<Rect>()
+
+            // Interpolacion espacial continua al alternar Portrait/Landscape, Pixel/Fold y Fit/Fill
+            val canvasW by animateFloatAsState(
+                targetValue = devicePreviewLayout.canvasWidth.toFloat(),
+                animationSpec = spatialFloatSpec,
+                label = "deviceFrameCanvasW"
+            )
+            val canvasH by animateFloatAsState(
+                targetValue = devicePreviewLayout.canvasHeight.toFloat(),
+                animationSpec = spatialFloatSpec,
+                label = "deviceFrameCanvasH"
+            )
+            val animatedDeviceRect by animateRectAsState(
+                targetValue = devicePreviewLayout.deviceRect,
+                animationSpec = spatialRectSpec,
+                label = "deviceFrameOuterRect"
+            )
+            val screenRect by animateRectAsState(
+                targetValue = devicePreviewLayout.screenRect,
+                animationSpec = spatialRectSpec,
+                label = "deviceFrameScreenRect"
+            )
+            val animatedOuterRadius by animateFloatAsState(
+                targetValue = devicePreviewLayout.outerCornerRadius,
+                animationSpec = spatialFloatSpec,
+                label = "deviceFrameOuterRadius"
+            )
+            val animatedScreenRadius by animateFloatAsState(
+                targetValue = devicePreviewLayout.screenCornerRadius,
+                animationSpec = spatialFloatSpec,
+                label = "deviceFrameScreenRadius"
+            )
+            val animatedBezel by animateFloatAsState(
+                targetValue = devicePreviewLayout.bezelThickness,
+                animationSpec = spatialFloatSpec,
+                label = "deviceFrameBezel"
+            )
+            val animatedButtonProtrusion by animateFloatAsState(
+                targetValue = devicePreviewLayout.buttonProtrusion,
+                animationSpec = spatialFloatSpec,
+                label = "deviceFrameButtons"
+            )
+
+            val animatedLayout = devicePreviewLayout.copy(
+                canvasWidth = canvasW.roundToInt().coerceAtLeast(1),
+                canvasHeight = canvasH.roundToInt().coerceAtLeast(1),
+                deviceRect = animatedDeviceRect,
+                screenRect = screenRect,
+                outerCornerRadius = animatedOuterRadius.coerceAtLeast(0f),
+                screenCornerRadius = animatedScreenRadius.coerceAtLeast(0f),
+                bezelThickness = animatedBezel.coerceAtLeast(1f),
+                buttonProtrusion = animatedButtonProtrusion.coerceAtLeast(0f)
+            )
+            val screenShape = remember(animatedLayout.screenCornerRadius) {
+                RoundedCornerShape(with(density) { animatedLayout.screenCornerRadius.toDp() })
+            }
+            val targetMediaDstRect = remember(displayBoxW, displayBoxH, devicePreviewLayout.screenRect, deviceFrameFitMode) {
+                DeviceFrameRenderer.computeMediaDestinationRect(
+                    sourceWidth = displayBoxW,
+                    sourceHeight = displayBoxH,
+                    screenRect = devicePreviewLayout.screenRect,
+                    fitMode = deviceFrameFitMode
+                )
+            }
+            val targetMediaScale = targetMediaDstRect.width / displayBoxW.coerceAtLeast(1f)
+            val mediaToScreenScale by animateFloatAsState(
+                targetValue = targetMediaScale,
+                animationSpec = spatialFloatSpec,
+                label = "deviceFrameFitFillScale"
+            )
+            val checkerLight = tokens.editor.transparentBackdropLight
+            val checkerDark = tokens.editor.transparentBackdropDark
+            val tilePx = with(density) { 12.dp.toPx() }
 
             Box(
                 modifier = Modifier
-                    .size(with(density) { canvasW.toDp() }, with(density) { canvasH.toDp() })
-                    .clipToBounds(),
-                contentAlignment = Alignment.Center
+                    .size(
+                        with(density) { canvasW.coerceAtLeast(1f).toDp() },
+                        with(density) { canvasH.coerceAtLeast(1f).toDp() }
+                    )
+                    .clipToBounds()
             ) {
-                // Fondo extendido (Desenfoque Gaussiano o Color Sólido)
                 when (canvasBgMode) {
+                    CanvasBackgroundMode.NONE -> {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .drawBehind {
+                                    drawTransparencyCheckerboard(
+                                        lightColor = checkerLight,
+                                        darkColor = checkerDark,
+                                        tileSizePx = tilePx
+                                    )
+                                }
+                        )
+                    }
+
                     CanvasBackgroundMode.BLUR -> {
                         AsyncImage(
                             model = imageRequest,
                             contentDescription = null,
                             contentScale = ContentScale.Crop,
-                            colorFilter = colorMatrix?.let { ColorFilter.colorMatrix(it) },
+                            colorFilter = colorFilter,
                             modifier = Modifier
                                 .fillMaxSize()
                                 .blur(canvasBlurRadius.dp)
@@ -315,410 +429,394 @@ fun NativeCropCanvas(
                     }
                 }
 
-                // Fotografía principal posicionada en el centro preservando proporciones completas
-                AsyncImage(
-                    model = imageRequest,
-                    contentDescription = null,
-                    contentScale = ContentScale.Fit,
-                    colorFilter = colorMatrix?.let { ColorFilter.colorMatrix(it) },
-                    onSuccess = { state ->
-                        imageIntrinsicSize = androidx.compose.ui.geometry.Size(
-                            state.result.image.width.toFloat(),
-                            state.result.image.height.toFloat()
-                        )
-                    },
-                    modifier = Modifier
-                        .size(with(density) { (rawW * scaleToFit).toDp() }, with(density) { (rawH * scaleToFit).toDp() })
-                        .graphicsLayer {
-                            this.rotationZ = animatedRotation
-                            this.scaleX = animatedScaleX * zoomScale * animatedRotationFitScale
-                            this.scaleY = animatedScaleY * zoomScale * animatedRotationFitScale
-                            this.translationX = panOffset.x
-                            this.translationY = panOffset.y
-                        }
-                )
-            }
-        } else {
-            // Imagen principal con transformaciones visuales avanzadas y filtro de matriz de color
-            AsyncImage(
-                model = imageRequest,
-                contentDescription = null,
-                contentScale = ContentScale.Fit,
-                colorFilter = colorMatrix?.let { ColorFilter.colorMatrix(it) },
-                onSuccess = { state ->
-                    imageIntrinsicSize = androidx.compose.ui.geometry.Size(
-                        state.result.image.width.toFloat(),
-                        state.result.image.height.toFloat()
-                    )
-                },
-                modifier = Modifier
-                    .fillMaxSize()
-                    .graphicsLayer {
-                        this.rotationZ = animatedRotation
-                        this.scaleX = animatedScaleX * zoomScale * animatedRotationFitScale
-                        this.scaleY = animatedScaleY * zoomScale * animatedRotationFitScale
-                        this.translationX = panOffset.x
-                        this.translationY = panOffset.y
-                    }
-            )
-
-            // Superposición táctil de recorte con rejilla de 3x3 y detectores de arrastre (solo en modo Crop)
-            if (isCropMode) {
-                Canvas(
+                // Dibuja sombra y chasis detras del cristal recortado de la pantalla
+                Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .pointerInput(containerWidth, containerHeight, aspectRatio, imageBounds) {
-                            awaitEachGesture {
-                                val down = awaitFirstDown(requireUnconsumed = false)
-                                val downPos = down.position
-                                val rect = cropRectState ?: return@awaitEachGesture
-                                val handleRadius = with(density) { 44.dp.toPx() }
-
-                                // Determinar el controlador activo según el punto inicial de toque
-                                val activeHandle = detectCropDragHandle(
-                                    downPos = downPos,
-                                    cropRect = rect,
-                                    handleRadius = handleRadius
+                        .drawBehind {
+                            drawIntoCanvas { canvas ->
+                                DeviceFrameRenderer.drawShadowAndChassis(
+                                    canvas = canvas.nativeCanvas,
+                                    layout = animatedLayout,
+                                    finish = deviceFrameFinish
                                 )
-
-                                var previousCentroid = Offset.Zero
-                                var previousDistance = 0f
-                                var isMultiTouchTransforming = false
-
-                                while (true) {
-                                    val event = awaitPointerEvent()
-                                    val pressedPointers = event.changes.filter { it.pressed }
-                                    if (pressedPointers.isEmpty()) break
-
-                                    when {
-                                        // Gesto con 2 o más dedos: Zoom (Pinch) y desplazamiento (Pan)
-                                        pressedPointers.size >= 2 -> {
-                                            val p1 = pressedPointers[0]
-                                            val p2 = pressedPointers[1]
-                                            val currentCentroid = (p1.position + p2.position) / 2f
-                                            val currentDistance = (p1.position - p2.position).getDistance()
-
-                                            if (!isMultiTouchTransforming) {
-                                                isMultiTouchTransforming = true
-                                                previousCentroid = currentCentroid
-                                                previousDistance = currentDistance
-                                            } else {
-                                                if (previousDistance > 0f && currentDistance > 0f) {
-                                                    val zoomRatio = currentDistance / previousDistance
-                                                    zoomScale = (zoomScale * zoomRatio).coerceIn(1.0f, 6.0f)
-                                                }
-                                                val panDelta = currentCentroid - previousCentroid
-                                                panOffset += panDelta
-
-                                                previousCentroid = currentCentroid
-                                                previousDistance = currentDistance
-                                            }
-                                            pressedPointers.forEach { it.consume() }
-                                        }
-
-                                        // Gesto con 1 dedo: manipular esquinas o desplazar el marco de recorte
-                                        pressedPointers.size == 1 && !isMultiTouchTransforming -> {
-                                            val pointer = pressedPointers.first()
-                                            if (activeHandle != CropDragHandle.NONE) {
-                                                val dragAmount = pointer.positionChange()
-                                                if (dragAmount != Offset.Zero) {
-                                                    pointer.consume()
-                                                    cropRectState = calculateNewCropRect(
-                                                        current = cropRectState!!,
-                                                        dragAmount = dragAmount,
-                                                        handle = activeHandle,
-                                                        aspectRatio = aspectRatio.ratio,
-                                                        bounds = effectiveImageBounds
-                                                    )
-                                                }
-                                            } else if (zoomScale > 1.05f) {
-                                                // Si la imagen está ampliada y se toca fuera de los manejadores, permitir arrastrar la foto
-                                                val dragAmount = pointer.positionChange()
-                                                if (dragAmount != Offset.Zero) {
-                                                    pointer.consume()
-                                                    val maxPanX = maxOf(0f, (effectiveImageBounds.width - imageBounds.width) / 2f)
-                                                    val maxPanY = maxOf(0f, (effectiveImageBounds.height - imageBounds.height) / 2f)
-                                                    panOffset = Offset(
-                                                        (panOffset.x + dragAmount.x).coerceIn(-maxPanX, maxPanX),
-                                                        (panOffset.y + dragAmount.y).coerceIn(-maxPanY, maxPanY)
-                                                    )
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
                             }
                         }
+                )
+
+                Box(
+                    modifier = Modifier
+                        .offset {
+                            IntOffset(
+                                x = screenRect.left.roundToInt(),
+                                y = screenRect.top.roundToInt()
+                            )
+                        }
+                        .size(
+                            width = with(density) { screenRect.width.coerceAtLeast(1f).toDp() },
+                            height = with(density) { screenRect.height.coerceAtLeast(1f).toDp() }
+                        )
+                        .clip(screenShape)
+                        .then(
+                            if (deviceFrameFitMode == DeviceFrameFitMode.FIT) {
+                                Modifier.background(DeviceScreenGlassColor)
+                            } else {
+                                Modifier
+                            }
+                        ),
+                    contentAlignment = Alignment.Center
                 ) {
-                    drawCropOverlay(
-                        currentCropRect = currentCropRect,
-                        primaryColor = primaryColor
+                    AsyncImage(
+                        model = imageRequest,
+                        contentDescription = null,
+                        contentScale = ContentScale.Fit,
+                        colorFilter = colorFilter,
+                        onSuccess = { state ->
+                            imageIntrinsicSize = Size(
+                                state.result.image.width.toFloat(),
+                                state.result.image.height.toFloat()
+                            )
+                        },
+                        modifier = Modifier
+                            .requiredSize(
+                                width = with(density) { (baseImgW * cropFitScale * mediaToScreenScale).toDp() },
+                                height = with(density) { (baseImgH * cropFitScale * mediaToScreenScale).toDp() }
+                            )
+                            .graphicsLayer {
+                                rotationZ = animatedRotation
+                                scaleX = animatedScaleX * animatedRotationFitScale
+                                scaleY = animatedScaleY * animatedRotationFitScale
+                                translationX = cropOffsetX * mediaToScreenScale
+                                translationY = cropOffsetY * mediaToScreenScale
+                            }
                     )
                 }
             }
-        }
-
-        // Capa de dibujo a mano alzada y anotaciones (Fase F5)
-        val activePoints = remember { mutableStateListOf<Offset>() }
-        val targetBounds = if (isCanvasActive) {
-            val rawW = imageBounds.width.coerceAtLeast(1f)
-            val rawH = imageBounds.height.coerceAtLeast(1f)
+        } else if (isCanvasActive) {
+            val rawW = displayBoxW.coerceAtLeast(1f)
+            val rawH = displayBoxH.coerceAtLeast(1f)
             val totalW = rawW * (1f + canvasPaddingX)
             val totalH = rawH * (1f + canvasPaddingY)
             val scaleToFit = minOf(containerWidth / totalW, containerHeight / totalH).coerceAtLeast(0.01f)
             val canvasW = totalW * scaleToFit
             val canvasH = totalH * scaleToFit
-            val cLeft = (containerWidth - canvasW) / 2f
-            val cTop = (containerHeight - canvasH) / 2f
-            Rect(cLeft, cTop, cLeft + canvasW, cTop + canvasH)
+            val checkerLight = tokens.editor.transparentBackdropLight
+            val checkerDark = tokens.editor.transparentBackdropDark
+            val tilePx = with(density) { 12.dp.toPx() }
+
+            Box(
+                modifier = Modifier
+                    .size(with(density) { canvasW.toDp() }, with(density) { canvasH.toDp() })
+                    .clipToBounds(),
+                contentAlignment = Alignment.Center
+            ) {
+                when (canvasBgMode) {
+                    CanvasBackgroundMode.NONE -> {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .drawBehind {
+                                    drawTransparencyCheckerboard(
+                                        lightColor = checkerLight,
+                                        darkColor = checkerDark,
+                                        tileSizePx = tilePx
+                                    )
+                                }
+                        )
+                    }
+
+                    CanvasBackgroundMode.BLUR -> {
+                        AsyncImage(
+                            model = imageRequest,
+                            contentDescription = null,
+                            contentScale = ContentScale.Crop,
+                            colorFilter = colorFilter,
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .blur(canvasBlurRadius.dp)
+                        )
+                    }
+
+                    CanvasBackgroundMode.SOLID -> {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .background(canvasSolidColor)
+                        )
+                    }
+                }
+
+                Box(
+                    modifier = Modifier
+                        .size(with(density) { (rawW * scaleToFit).toDp() }, with(density) { (rawH * scaleToFit).toDp() })
+                        .clipToBounds(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    AsyncImage(
+                        model = imageRequest,
+                        contentDescription = null,
+                        contentScale = ContentScale.Fit,
+                        colorFilter = colorFilter,
+                        onSuccess = { state ->
+                            imageIntrinsicSize = Size(
+                                state.result.image.width.toFloat(),
+                                state.result.image.height.toFloat()
+                            )
+                        },
+                        modifier = Modifier
+                            .requiredSize(
+                                width = with(density) { (baseImgW * cropFitScale * scaleToFit).toDp() },
+                                height = with(density) { (baseImgH * cropFitScale * scaleToFit).toDp() }
+                            )
+                            .graphicsLayer {
+                                rotationZ = animatedRotation
+                                scaleX = animatedScaleX * animatedRotationFitScale
+                                scaleY = animatedScaleY * animatedRotationFitScale
+                                translationX = cropOffsetX * scaleToFit
+                                translationY = cropOffsetY * scaleToFit
+                            }
+                    )
+                }
+            }
         } else {
+            Box(
+                modifier = Modifier
+                    .size(
+                        width = with(density) { displayBoxW.toDp() },
+                        height = with(density) { displayBoxH.toDp() }
+                    )
+                    .clipToBounds(),
+                contentAlignment = Alignment.Center
+            ) {
+                AsyncImage(
+                    model = imageRequest,
+                    contentDescription = null,
+                    contentScale = ContentScale.Fit,
+                    colorFilter = colorFilter,
+                    onSuccess = { state ->
+                        imageIntrinsicSize = Size(
+                            state.result.image.width.toFloat(),
+                            state.result.image.height.toFloat()
+                        )
+                    },
+                    modifier = Modifier
+                        .requiredSize(
+                            width = with(density) { (baseImgW * cropFitScale).toDp() },
+                            height = with(density) { (baseImgH * cropFitScale).toDp() }
+                        )
+                        .graphicsLayer {
+                            rotationZ = animatedRotation
+                            scaleX = animatedScaleX * zoomScale * animatedRotationFitScale
+                            scaleY = animatedScaleY * zoomScale * animatedRotationFitScale
+                            translationX = if (isCropMode) panOffset.x else cropOffsetX
+                            translationY = if (isCropMode) panOffset.y else cropOffsetY
+                        }
+                )
+            }
+
+            if (isCropMode) {
+                EditorCropOverlay(
+                    currentCropRect = currentCropRect,
+                    mediaBounds = imageBounds,
+                    targetAspectRatio = resolvedAspectRatio,
+                    onCropRectChange = { updated ->
+                        cropRectState = updated
+                        onCropBoundsChanged(normalizeCropRect(updated, imageBounds))
+                    },
+                    onMultiTouchTransform = { zoomDelta, panDelta ->
+                        zoomScale = (zoomScale * zoomDelta).coerceIn(1.0f, 5.0f)
+                        panOffset += panDelta
+                    }
+                )
+            }
+        }
+
+        val targetBounds = remember(
+            isCanvasActive,
+            devicePreviewLayout,
+            isCroppedPreview,
+            displayBoxW,
+            displayBoxH,
+            canvasPaddingX,
+            canvasPaddingY,
+            containerWidth,
+            containerHeight,
             imageBounds
+        ) {
+            when {
+                isCanvasActive && devicePreviewLayout != null -> {
+                    val cW = devicePreviewLayout.canvasWidth.toFloat()
+                    val cH = devicePreviewLayout.canvasHeight.toFloat()
+                    val cLeft = (containerWidth - cW) / 2f
+                    val cTop = (containerHeight - cH) / 2f
+                    Rect(cLeft, cTop, cLeft + cW, cTop + cH)
+                }
+                isCanvasActive -> {
+                    val rawW = displayBoxW.coerceAtLeast(1f)
+                    val rawH = displayBoxH.coerceAtLeast(1f)
+                    val totalW = rawW * (1f + canvasPaddingX)
+                    val totalH = rawH * (1f + canvasPaddingY)
+                    val scaleToFit = minOf(containerWidth / totalW, containerHeight / totalH).coerceAtLeast(0.01f)
+                    val cW = totalW * scaleToFit
+                    val cH = totalH * scaleToFit
+                    val cLeft = (containerWidth - cW) / 2f
+                    val cTop = (containerHeight - cH) / 2f
+                    Rect(cLeft, cTop, cLeft + cW, cTop + cH)
+                }
+                isCroppedPreview -> {
+                    val left = (containerWidth - displayBoxW) / 2f
+                    val top = (containerHeight - displayBoxH) / 2f
+                    Rect(left, top, left + displayBoxW, top + displayBoxH)
+                }
+                else -> imageBounds
+            }
         }
 
         val pixelShaderBrush = remember(mosaicBitmap, targetBounds) {
             mosaicBitmap?.let { bmp ->
-                val shader = android.graphics.BitmapShader(bmp, android.graphics.Shader.TileMode.CLAMP, android.graphics.Shader.TileMode.CLAMP)
-                val matrix = android.graphics.Matrix()
-                matrix.postScale(targetBounds.width / bmp.width.toFloat(), targetBounds.height / bmp.height.toFloat())
-                matrix.postTranslate(targetBounds.left, targetBounds.top)
+                val shader = BitmapShader(bmp, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP)
+                val matrix = Matrix().apply {
+                    postScale(targetBounds.width / bmp.width.toFloat(), targetBounds.height / bmp.height.toFloat())
+                    postTranslate(targetBounds.left, targetBounds.top)
+                }
                 shader.setLocalMatrix(matrix)
-                androidx.compose.ui.graphics.ShaderBrush(shader)
+                ShaderBrush(shader)
             }
         }
 
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .graphicsLayer {
-                    this.rotationZ = animatedRotation
-                    this.scaleX = animatedScaleX * zoomScale * animatedRotationFitScale
-                    this.scaleY = animatedScaleY * zoomScale * animatedRotationFitScale
-                    this.translationX = panOffset.x
-                    this.translationY = panOffset.y
-                }
-        ) {
-            Canvas(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
-                    .then(
-                        if (isDrawingMode) {
-                            Modifier.pointerInput(brushMode, isEraserActive, brushColor, strokeWidth, targetBounds) {
-                                detectDragGestures(
-                                    onDragStart = { offset ->
-                                        if (targetBounds.contains(offset)) {
-                                            activePoints.clear()
-                                            activePoints.add(offset)
-                                        }
-                                    },
-                                    onDrag = { change, _ ->
-                                        if (activePoints.isNotEmpty()) {
-                                            change.consume()
-                                            val clamped = Offset(
-                                                change.position.x.coerceIn(targetBounds.left, targetBounds.right),
-                                                change.position.y.coerceIn(targetBounds.top, targetBounds.bottom)
-                                            )
-                                            activePoints.add(clamped)
-                                        }
-                                    },
-                                    onDragEnd = {
-                                        if (activePoints.isNotEmpty()) {
-                                            val normPoints = activePoints.map { pt ->
-                                                Offset(
-                                                    x = ((pt.x - targetBounds.left) / targetBounds.width).coerceIn(0f, 1f),
-                                                    y = ((pt.y - targetBounds.top) / targetBounds.height).coerceIn(0f, 1f)
-                                                )
-                                            }
-                                            onAddDrawingPath(
-                                                DrawPathData(
-                                                    points = normPoints,
-                                                    color = if (brushMode == com.ixeken.nierika.feature.editor.model.DrawBrushMode.ERASER) Color.Transparent else brushColor,
-                                                    strokeWidth = strokeWidth,
-                                                    brushMode = brushMode
-                                                )
-                                            )
-                                            activePoints.clear()
-                                        }
-                                    }
-                                )
-                            }
-                        } else Modifier
-                    )
-            ) {
-                clipRect(
-                    left = targetBounds.left,
-                    top = targetBounds.top,
-                    right = targetBounds.right,
-                    bottom = targetBounds.bottom
-                ) {
-                    // Renderizar todos los trazos guardados en la pila normalizados
-                    drawingPaths.forEach { drawPath ->
-                        val strokePx = (drawPath.strokeWidth * (targetBounds.width / 400f)).coerceAtLeast(1f)
-                        when {
-                            drawPath.points.size > 1 -> {
-                                val p = Path().apply {
-                                    val first = drawPath.points.first()
-                                    moveTo(targetBounds.left + first.x * targetBounds.width, targetBounds.top + first.y * targetBounds.height)
-                                    drawPath.points.drop(1).forEach { pt ->
-                                        lineTo(targetBounds.left + pt.x * targetBounds.width, targetBounds.top + pt.y * targetBounds.height)
-                                    }
-                                }
+        if (!isCropMode && (isDrawingMode || isTextMode || drawingPaths.isNotEmpty() || textStickers.isNotEmpty())) {
+            MediaMarkupOverlay(
+                targetBounds = targetBounds,
+                isDrawingMode = isDrawingMode,
+                isTextMode = isTextMode,
+                drawingPaths = drawingPaths,
+                brushColor = brushColor,
+                strokeWidth = strokeWidth,
+                brushMode = brushMode,
+                isEraserActive = isEraserActive,
+                pixelShaderBrush = pixelShaderBrush,
+                onAddDrawingPath = onAddDrawingPath,
+                textStickers = textStickers,
+                onStickerGestureStart = onStickerGestureStart,
+                onUpdateTextStickerTransient = onUpdateTextStickerTransient,
+                onEditTextSticker = onEditTextSticker,
+                onDeleteTextSticker = onDeleteTextSticker
+            )
+        }
+    }
+}
 
-                                when {
-                                    drawPath.isEraser -> {
-                                        drawPath(
-                                            path = p,
-                                            color = Color.Black,
-                                            style = Stroke(
-                                                width = strokePx * 1.5f,
-                                                cap = StrokeCap.Round,
-                                                join = StrokeJoin.Round
-                                            ),
-                                            blendMode = BlendMode.Clear
-                                        )
-                                    }
-                                    drawPath.isPixelate && pixelShaderBrush != null -> {
-                                        drawPath(
-                                            path = p,
-                                            brush = pixelShaderBrush,
-                                            style = Stroke(
-                                                width = strokePx,
-                                                cap = StrokeCap.Round,
-                                                join = StrokeJoin.Round
-                                            )
-                                        )
-                                    }
-                                    else -> {
-                                        drawPath(
-                                            path = p,
-                                            color = if (drawPath.isPixelate) Color.Gray.copy(alpha = 0.8f) else drawPath.color,
-                                            style = Stroke(
-                                                width = strokePx,
-                                                cap = StrokeCap.Round,
-                                                join = StrokeJoin.Round
-                                            )
-                                        )
-                                    }
-                                }
-                            }
-                            drawPath.points.isNotEmpty() -> {
-                                val first = drawPath.points.first()
-                                val center = Offset(targetBounds.left + first.x * targetBounds.width, targetBounds.top + first.y * targetBounds.height)
-                                when {
-                                    drawPath.isEraser -> {
-                                        drawCircle(
-                                            color = Color.Black,
-                                            radius = strokePx / 2f,
-                                            center = center,
-                                            blendMode = BlendMode.Clear
-                                        )
-                                    }
-                                    drawPath.isPixelate && pixelShaderBrush != null -> {
-                                        drawCircle(
-                                            brush = pixelShaderBrush,
-                                            radius = strokePx / 2f,
-                                            center = center
-                                        )
-                                    }
-                                    else -> {
-                                        drawCircle(
-                                            color = if (drawPath.isPixelate) Color.Gray.copy(alpha = 0.8f) else drawPath.color,
-                                            radius = strokePx / 2f,
-                                            center = center
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                    }
-
-                    // Renderizar el trazo activo en tiempo real mientras el usuario arrastra el dedo
-                    val liveStrokePx = (strokeWidth * (targetBounds.width / 400f)).coerceAtLeast(1f)
-                    when {
-                        activePoints.size > 1 -> {
-                            val livePath = Path().apply {
-                                moveTo(activePoints.first().x, activePoints.first().y)
-                                activePoints.drop(1).forEach { lineTo(it.x, it.y) }
-                            }
-                            when {
-                                brushMode == com.ixeken.nierika.feature.editor.model.DrawBrushMode.PIXELATE && pixelShaderBrush != null -> {
-                                    drawPath(
-                                        path = livePath,
-                                        brush = pixelShaderBrush,
-                                        style = Stroke(
-                                            width = liveStrokePx,
-                                            cap = StrokeCap.Round,
-                                            join = StrokeJoin.Round
-                                        )
-                                    )
-                                }
-                                brushMode == com.ixeken.nierika.feature.editor.model.DrawBrushMode.ERASER -> {
-                                    drawPath(
-                                        path = livePath,
-                                        color = Color.Black,
-                                        style = Stroke(
-                                            width = liveStrokePx * 1.5f,
-                                            cap = StrokeCap.Round,
-                                            join = StrokeJoin.Round
-                                        ),
-                                        blendMode = BlendMode.Clear
-                                    )
-                                }
-                                else -> {
-                                    drawPath(
-                                        path = livePath,
-                                        color = brushColor,
-                                        style = Stroke(
-                                            width = liveStrokePx,
-                                            cap = StrokeCap.Round,
-                                            join = StrokeJoin.Round
-                                        )
-                                    )
-                                }
-                            }
-                        }
-                        activePoints.isNotEmpty() -> {
-                            when {
-                                brushMode == com.ixeken.nierika.feature.editor.model.DrawBrushMode.PIXELATE && pixelShaderBrush != null -> {
-                                    drawCircle(
-                                        brush = pixelShaderBrush,
-                                        radius = liveStrokePx / 2f,
-                                        center = activePoints.first()
-                                    )
-                                }
-                                brushMode == com.ixeken.nierika.feature.editor.model.DrawBrushMode.ERASER -> {
-                                    drawCircle(
-                                        color = Color.Black,
-                                        radius = (liveStrokePx * 1.5f) / 2f,
-                                        center = activePoints.first(),
-                                        blendMode = BlendMode.Clear
-                                    )
-                                }
-                                else -> {
-                                    drawCircle(
-                                        color = brushColor,
-                                        radius = liveStrokePx / 2f,
-                                        center = activePoints.first()
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-
-            // Capa de textos flotantes interactivos (Estilo Stories)
-            if (textStickers.isNotEmpty() || isTextMode) {
-                TextStickerOverlay(
-                    stickers = textStickers,
-                    bounds = targetBounds,
-                    isTextMode = isTextMode,
-                    onUpdateSticker = onUpdateTextSticker,
-                    onEditSticker = onEditTextSticker,
-                    onDeleteSticker = onDeleteTextSticker
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawTransparencyCheckerboard(
+    lightColor: Color,
+    darkColor: Color,
+    tileSizePx: Float
+) {
+    drawRect(color = darkColor)
+    val step = tileSizePx.coerceAtLeast(4f)
+    val cols = (size.width / step).toInt() + 1
+    val rows = (size.height / step).toInt() + 1
+    val tileSize = Size(step, step)
+    for (row in 0 until rows) {
+        val top = row * step
+        for (col in 0 until cols) {
+            if ((row + col) % 2 == 0) {
+                drawRect(
+                    color = lightColor,
+                    topLeft = Offset(col * step, top),
+                    size = tileSize
                 )
             }
         }
     }
 }
 
+private fun buildOrientedMosaicBitmap(
+    context: android.content.Context,
+    mediaUri: String,
+    rotationDegrees: Float,
+    flipH: Boolean,
+    flipV: Boolean,
+    cropBounds: Rect?
+): Bitmap? {
+    var decoded: Bitmap? = null
+    var oriented: Bitmap? = null
+    var cropped: Bitmap? = null
+    return try {
+        val uri = Uri.parse(mediaUri)
+        val exifOrientation = try {
+            context.contentResolver.openInputStream(uri)?.use { stream ->
+                ExifInterface(stream).getAttributeInt(
+                    ExifInterface.TAG_ORIENTATION,
+                    ExifInterface.ORIENTATION_NORMAL
+                )
+            } ?: ExifInterface.ORIENTATION_NORMAL
+        } catch (_: Exception) {
+            ExifInterface.ORIENTATION_NORMAL
+        }
+
+        val exifRotation = when (exifOrientation) {
+            ExifInterface.ORIENTATION_ROTATE_90, ExifInterface.ORIENTATION_TRANSPOSE -> 90f
+            ExifInterface.ORIENTATION_ROTATE_180 -> 180f
+            ExifInterface.ORIENTATION_ROTATE_270, ExifInterface.ORIENTATION_TRANSVERSE -> 270f
+            else -> 0f
+        }
+        val exifFlipH = exifOrientation == ExifInterface.ORIENTATION_FLIP_HORIZONTAL ||
+            exifOrientation == ExifInterface.ORIENTATION_TRANSPOSE ||
+            exifOrientation == ExifInterface.ORIENTATION_TRANSVERSE
+        val exifFlipV = exifOrientation == ExifInterface.ORIENTATION_FLIP_VERTICAL
+
+        val boundsOpts = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        context.contentResolver.openInputStream(uri)?.use { stream ->
+            BitmapFactory.decodeStream(stream, null, boundsOpts)
+        }
+        var sample = 1
+        while (boundsOpts.outWidth / sample > 1024 || boundsOpts.outHeight / sample > 1024) {
+            sample *= 2
+        }
+        decoded = context.contentResolver.openInputStream(uri)?.use { stream ->
+            BitmapFactory.decodeStream(stream, null, BitmapFactory.Options().apply { inSampleSize = sample })
+        } ?: return null
+
+        val totalRot = (exifRotation + rotationDegrees) % 360f
+        val finalFlipH = flipH xor exifFlipH
+        val finalFlipV = flipV xor exifFlipV
+        oriented = if (totalRot != 0f || finalFlipH || finalFlipV) {
+            val m = Matrix().apply {
+                postRotate(totalRot)
+                postScale(if (finalFlipH) -1f else 1f, if (finalFlipV) -1f else 1f, decoded.width / 2f, decoded.height / 2f)
+            }
+            Bitmap.createBitmap(decoded, 0, 0, decoded.width, decoded.height, m, true)
+        } else {
+            decoded
+        }
+
+        cropped = if (cropBounds != null &&
+            (cropBounds.left > 0.005f || cropBounds.top > 0.005f || cropBounds.right < 0.995f || cropBounds.bottom < 0.995f)
+        ) {
+            val x = (cropBounds.left * oriented.width).roundToInt().coerceIn(0, (oriented.width - 1).coerceAtLeast(0))
+            val y = (cropBounds.top * oriented.height).roundToInt().coerceIn(0, (oriented.height - 1).coerceAtLeast(0))
+            val w = (cropBounds.width * oriented.width).roundToInt().coerceIn(1, (oriented.width - x).coerceAtLeast(1))
+            val h = (cropBounds.height * oriented.height).roundToInt().coerceIn(1, (oriented.height - y).coerceAtLeast(1))
+            Bitmap.createBitmap(oriented, x, y, w, h)
+        } else {
+            oriented
+        }
+
+        val block = (cropped.width / 80).coerceIn(6, 18)
+        val small = Bitmap.createScaledBitmap(
+            cropped,
+            (cropped.width / block).coerceAtLeast(1),
+            (cropped.height / block).coerceAtLeast(1),
+            false
+        )
+        val pixelated = Bitmap.createScaledBitmap(small, cropped.width, cropped.height, false)
+        if (small !== pixelated) small.recycle()
+        pixelated
+    } catch (_: Exception) {
+        null
+    } finally {
+        if (decoded != null && decoded !== oriented && decoded !== cropped) decoded.recycle()
+        if (oriented != null && oriented !== cropped) oriented.recycle()
+        cropped?.recycle()
+    }
+}

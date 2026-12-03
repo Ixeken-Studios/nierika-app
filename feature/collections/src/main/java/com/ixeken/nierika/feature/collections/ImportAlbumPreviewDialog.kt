@@ -11,28 +11,28 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.FolderZip
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.clearText
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.BasicAlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldLabelPosition
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -40,12 +40,16 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import com.ixeken.nierika.core.designsystem.R
 import com.ixeken.nierika.core.designsystem.component.ButtonWithAnimatedShape
+import com.ixeken.nierika.core.designsystem.component.NierikaTextFieldDefaults
+import com.ixeken.nierika.core.designsystem.component.NierikaTextFieldTrailingIcon
+import com.ixeken.nierika.core.designsystem.icon.NierikaIcons
+import com.ixeken.nierika.core.designsystem.theme.tokens.tokens
 
 /**
- * Diálogo modal Material 3 Expressive para previsualizar y confirmar la importación de un álbum desde un archivo .ZIP.
- * Permite al usuario editar o confirmar el nombre sugerido del álbum y ver el número de fotos y vídeos encontrados.
+ * Dialogo modal Material 3 Expressive para previsualizar y confirmar la importacion de un album desde un archivo .ZIP.
+ * Permite editar o confirmar el nombre sugerido mediante `TextField` tonal sin bordes con `TextFieldState`.
  */
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun ImportAlbumPreviewDialog(
     previewInfo: ZipPreviewInfo?,
@@ -55,8 +59,12 @@ fun ImportAlbumPreviewDialog(
 ) {
     if (previewInfo == null) return
 
-    var albumName by remember(previewInfo.suggestedAlbumName) {
-        mutableStateOf(previewInfo.suggestedAlbumName)
+    val tokens = MaterialTheme.tokens
+    val albumNameState = key(previewInfo.suggestedAlbumName) {
+        rememberTextFieldState(previewInfo.suggestedAlbumName)
+    }
+    val hasAlbumName by remember(albumNameState) {
+        derivedStateOf { albumNameState.text.isNotEmpty() }
     }
 
     BasicAlertDialog(
@@ -68,114 +76,117 @@ fun ImportAlbumPreviewDialog(
         modifier = modifier
     ) {
         Surface(
-            shape = RoundedCornerShape(28.dp),
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            shape = tokens.shapes.large,
+            color = tokens.colors.surfaceContainerHigh,
             tonalElevation = 6.dp,
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp)
+                .padding(horizontal = tokens.spacing.screenPadding)
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(24.dp),
+                    .padding(tokens.spacing.sectionGap),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                // Icono en cápsula tonal
                 Box(
                     modifier = Modifier
-                        .size(56.dp)
-                        .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.primaryContainer),
+                        .size(tokens.textField.minHeight)
+                        .clip(tokens.shapes.pill)
+                        .background(tokens.colors.primaryContainer),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
-                        imageVector = Icons.Filled.FolderZip,
+                        painter = painterResource(NierikaIcons.FolderZip),
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                        modifier = Modifier.size(28.dp)
+                        tint = tokens.colors.onPrimaryContainer,
+                        modifier = Modifier.size(tokens.textField.iconSize + tokens.spacing.inlineGap)
                     )
                 }
 
-                Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(tokens.spacing.screenPadding))
 
-                // Título
                 Text(
                     text = stringResource(R.string.import_preview_dialog_title),
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface,
+                    color = tokens.colors.onSurface,
                     textAlign = TextAlign.Center
                 )
 
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(tokens.spacing.elementGap))
 
-                // Conteo de archivos detectados
                 Text(
                     text = stringResource(R.string.import_preview_files_found, previewInfo.mediaCount),
                     style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = tokens.colors.onSurfaceVariant,
                     textAlign = TextAlign.Center
                 )
 
-                Spacer(modifier = Modifier.height(20.dp))
+                Spacer(modifier = Modifier.height(tokens.spacing.sectionGap - tokens.spacing.inlineGap))
 
-                // Campo de texto para nombre del álbum
-                OutlinedTextField(
-                    value = albumName,
-                    onValueChange = { albumName = it },
+                TextField(
+                    state = albumNameState,
+                    lineLimits = TextFieldLineLimits.SingleLine,
+                    labelPosition = TextFieldLabelPosition.Above(),
                     label = { Text(stringResource(R.string.import_preview_album_name_label)) },
-                    singleLine = true,
-                    shape = RoundedCornerShape(16.dp),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = MaterialTheme.colorScheme.primary,
-                        unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
-                        focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                        unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest
-                    ),
+                    leadingIcon = {
+                        Icon(
+                            painter = painterResource(NierikaIcons.PhotoAlbum),
+                            contentDescription = null,
+                            tint = tokens.colors.primary,
+                            modifier = Modifier.size(tokens.textField.iconSize - tokens.spacing.inlineGap)
+                        )
+                    },
+                    trailingIcon = {
+                        NierikaTextFieldTrailingIcon(
+                            hasText = hasAlbumName,
+                            isError = false,
+                            onClear = { albumNameState.clearText() }
+                        )
+                    },
+                    shape = tokens.textField.fieldShape,
+                    colors = NierikaTextFieldDefaults.tonalColors(),
                     modifier = Modifier.fillMaxWidth()
                 )
 
-                Spacer(modifier = Modifier.height(24.dp))
+                Spacer(modifier = Modifier.height(tokens.spacing.sectionGap))
 
-                // Botones de acción
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    horizontalArrangement = Arrangement.spacedBy(tokens.spacing.mediumGap)
                 ) {
-                    // Cancelar
                     ButtonWithAnimatedShape(
                         onClick = onDismiss,
                         colors = ButtonDefaults.filledTonalButtonColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                            contentColor = MaterialTheme.colorScheme.onSurface
+                            containerColor = tokens.colors.surfaceContainerHighest,
+                            contentColor = tokens.colors.onSurface
                         ),
                         modifier = Modifier.weight(1f),
-                        contentPadding = PaddingValues(vertical = 12.dp)
+                        contentPadding = PaddingValues(vertical = tokens.spacing.mediumGap)
                     ) {
                         Text(
                             text = stringResource(R.string.action_cancel),
-                            style = MaterialTheme.typography.labelLarge,
+                            style = tokens.typography.label,
                             fontWeight = FontWeight.Bold
                         )
                     }
 
-                    // Importar
                     ButtonWithAnimatedShape(
                         onClick = {
-                            val resolved = albumName.trim().ifEmpty { previewInfo.suggestedAlbumName }
+                            val resolved = albumNameState.text.toString().trim().ifEmpty { previewInfo.suggestedAlbumName }
                             onConfirmImport(resolved)
                         },
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = MaterialTheme.colorScheme.primary,
-                            contentColor = MaterialTheme.colorScheme.onPrimary
+                            containerColor = tokens.colors.primary,
+                            contentColor = tokens.colors.onPrimary
                         ),
                         modifier = Modifier.weight(1f),
-                        contentPadding = PaddingValues(vertical = 12.dp)
+                        contentPadding = PaddingValues(vertical = tokens.spacing.mediumGap)
                     ) {
                         Text(
                             text = stringResource(R.string.action_import),
-                            style = MaterialTheme.typography.labelLarge,
+                            style = tokens.typography.label,
                             fontWeight = FontWeight.Bold
                         )
                     }

@@ -1,6 +1,5 @@
 package com.ixeken.nierika.core.designsystem.component
 
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PlainTooltip
@@ -13,11 +12,11 @@ import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
+import com.ixeken.nierika.core.designsystem.theme.tokens.tokens
 
 /**
- * Contenedor de Plain Tooltip según Material 3 Expressive.
- * Muestra una etiqueta de texto concisa en un contenedor de esquinas redondeadas.
+ * Contenedor de Plain Tooltip segun Material 3 Expressive.
+ * Muestra una etiqueta concisa empleando formas preinstanciadas para evitar recoleccion de basura.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -26,12 +25,14 @@ fun NierikaPlainTooltipBox(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit
 ) {
+    val tokens = MaterialTheme.tokens
     val tooltipState = rememberTooltipState()
+
     TooltipBox(
         positionProvider = TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Above),
         tooltip = {
             PlainTooltip(
-                shape = RoundedCornerShape(8.dp),
+                shape = tokens.shapes.small,
                 containerColor = MaterialTheme.colorScheme.inverseSurface,
                 contentColor = MaterialTheme.colorScheme.inverseOnSurface
             ) {
@@ -48,8 +49,8 @@ fun NierikaPlainTooltipBox(
 }
 
 /**
- * Contenedor de Rich Tooltip según Material 3 Expressive.
- * Muestra un panel flotante enriquecido con título, descripción y acción opcional.
+ * Contenedor de Rich Tooltip segun Material 3 Expressive.
+ * Muestra un panel enriquecido con titulo, descripcion y accion opcional.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -60,7 +61,9 @@ fun NierikaRichTooltipBox(
     action: @Composable (() -> Unit)? = null,
     content: @Composable () -> Unit
 ) {
+    val tokens = MaterialTheme.tokens
     val tooltipState = rememberTooltipState()
+
     TooltipBox(
         positionProvider = TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Above),
         tooltip = {
@@ -73,11 +76,11 @@ fun NierikaRichTooltipBox(
                     )
                 },
                 action = action,
-                shape = RoundedCornerShape(14.dp),
+                shape = tokens.shapes.medium,
                 colors = TooltipDefaults.richTooltipColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                    contentColor = MaterialTheme.colorScheme.onSurface,
-                    titleContentColor = MaterialTheme.colorScheme.onSurface
+                    containerColor = tokens.colors.surfaceContainerHighest,
+                    contentColor = tokens.colors.onSurface,
+                    titleContentColor = tokens.colors.onSurface
                 )
             ) {
                 Text(

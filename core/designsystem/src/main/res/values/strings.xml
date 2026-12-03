@@ -18,9 +18,18 @@
     <string name="filter_screenshots">Screenshots</string>
     <string name="filter_capture_by_me">Capture by me</string>
     <string name="options_layout">Layout</string>
+    <string name="layout_grid_3">3x3</string>
+    <string name="layout_grid_4">4x4</string>
+    <string name="layout_grid_5">5x5</string>
     <string name="layout_day">Day</string>
     <string name="layout_month">Month</string>
     <string name="layout_comfortable">Comfy</string>
+    <string name="options_grouping">Grouping</string>
+    <string name="grouping_day">Day</string>
+    <string name="grouping_week">Week</string>
+    <string name="grouping_month">Month</string>
+    <string name="grouping_year">Year</string>
+    <string name="grouping_week_format">Week %1$d, %2$d</string>
     <string name="options_show_dates">Show dates in grid</string>
     <string name="date_today">Today</string>
     <string name="date_yesterday">Yesterday</string>
@@ -33,6 +42,8 @@
     <string name="action_add_album">Add album</string>
     <string name="action_add_to_album">Add to album</string>
     <string name="action_search">Search</string>
+    <string name="action_collapse">Collapse rail</string>
+    <string name="action_expand">Expand rail</string>
     <string name="search_all_albums">Search all albums</string>
     <string name="sort_last_modified">Last modified</string>
     <string name="sort_date_created">Date created</string>
@@ -106,9 +117,23 @@
     <string name="action_flip_vertical">Flip vertical</string>
     <string name="action_reset">Reset</string>
     <string name="editor_tool_crop">Crop</string>
+    <string name="editor_tool_edit">Edit</string>
     <string name="editor_tool_adjust">Adjust</string>
     <string name="editor_tool_canvas">Canvas</string>
     <string name="editor_tool_markup">Markup</string>
+    <string name="crop_action_rotate_90">90°</string>
+    <string name="crop_action_flip_h">Flip H</string>
+    <string name="crop_action_flip_v">Flip V</string>
+    <string name="crop_action_ratio">Ratio</string>
+    <string name="crop_aspect_custom_short">Custom</string>
+    <string name="canvas_tab_device">Frame</string>
+    <string name="canvas_tab_x">X</string>
+    <string name="canvas_tab_y">Y</string>
+    <string name="canvas_tab_backdrop">Bg</string>
+    <string name="canvas_tab_blur">Blur</string>
+    <string name="canvas_tab_color">Color</string>
+    <string name="markup_color">Color</string>
+    <string name="editor_save_options_cd">Save options</string>
     <string name="editor_tool_draw">Draw</string>
     <string name="editor_tool_text">Text</string>
     <string name="text_input_placeholder">Type something…</string>
@@ -125,10 +150,20 @@
     <string name="draw_action_clear">Clear all</string>
     <string name="canvas_axis_x">Horizontal (X)</string>
     <string name="canvas_axis_y">Vertical (Y)</string>
+    <string name="canvas_bg_none">None</string>
     <string name="canvas_bg_blur">Blur</string>
     <string name="canvas_bg_solid">Color</string>
     <string name="canvas_blur_radius">Blur intensity</string>
     <string name="canvas_reset">Reset canvas</string>
+    <string name="canvas_device_none">None</string>
+    <string name="canvas_device_pixel">Pixel</string>
+    <string name="canvas_device_fold">Fold</string>
+    <string name="canvas_device_portrait">Portrait</string>
+    <string name="canvas_device_landscape">Landscape</string>
+    <string name="canvas_device_fit">Fit</string>
+    <string name="canvas_device_fill">Fill</string>
+    <string name="canvas_device_finish_black">Black</string>
+    <string name="canvas_device_finish_white">White</string>
     <string name="video_tool_trim">Trim</string>
     <string name="video_tool_audio">Audio</string>
     <string name="video_mute">Mute audio</string>
@@ -140,6 +175,24 @@
     <string name="video_export_cancel">Cancel</string>
     <string name="video_export_success">Video exported successfully</string>
     <string name="video_export_error">Could not export video</string>
+    <string name="image_export_error">Could not save image</string>
+    <string name="editor_export_gif_action">Export as GIF</string>
+    <string name="editor_export_gif_title">Exporting GIF</string>
+    <string name="editor_export_gif_sheet_title">Export as GIF</string>
+    <string name="editor_export_gif_fps">Frame rate</string>
+    <string name="editor_export_gif_fps_10">10 FPS</string>
+    <string name="editor_export_gif_fps_15">15 FPS</string>
+    <string name="editor_export_gif_resolution">Resolution</string>
+    <string name="editor_export_gif_res_360">360p</string>
+    <string name="editor_export_gif_res_480">480p</string>
+    <string name="editor_export_gif_clip_range">Clip length</string>
+    <string name="editor_export_gif_clip_trim">Trim (%1$s)</string>
+    <string name="editor_export_gif_clip_5s">5s from here</string>
+    <string name="editor_export_gif_confirm">Create GIF</string>
+    <string name="editor_export_gif_error">Could not export GIF</string>
+    <string name="editor_capture_frame_action">Save frame</string>
+    <string name="editor_capture_frame_saved">Frame saved to gallery</string>
+    <string name="editor_capture_frame_error">Could not save frame</string>
     <string name="adjust_brightness">Brightness</string>
     <string name="adjust_contrast">Contrast</string>
     <string name="adjust_saturation">Saturation</string>
@@ -147,12 +200,21 @@
     <string name="adjust_shadows">Shadows</string>
     <string name="adjust_temperature">Warmth</string>
     <string name="adjust_reset_all">Reset adjustments</string>
+    <string name="editor_action_compare">Compare original</string>
+    <string name="editor_original_badge">Original</string>
+    <string name="video_speed_025">0.25x</string>
+    <string name="video_speed_05">0.5x</string>
+    <string name="video_speed_1">1x</string>
+    <string name="video_speed_2">2x</string>
+    <string name="video_speed_4">4x</string>
     <string name="menu_copy_to_clipboard">Copy to clipboard</string>
     <string name="menu_duplicate">Duplicate</string>
     <string name="menu_rotate">Rotate</string>
     <string name="menu_remove_exif">Remove photo details</string>
     <string name="menu_add_to">Add to</string>
     <string name="menu_open_with">Open with</string>
+    <string name="menu_set_as_wallpaper">Set as wallpaper</string>
+    <string name="wallpaper_set_error">Could not open wallpaper picker</string>
     <string name="menu_save_frame">Save frame as photo</string>
     <string name="video_frame_saved_success">Video frame saved to Photos</string>
     <string name="video_frame_save_error">Could not save video frame</string>
@@ -177,6 +239,9 @@
     <string name="info_label_title">File name</string>
     <string name="info_path_title">Path</string>
     <string name="info_dimensions_title">Dimensions</string>
+    <string name="info_location_title">Location</string>
+    <string name="action_copy_path">Copy path</string>
+    <string name="path_copied_to_clipboard">Path copied</string>
     <string name="info_metadata_title">View all details</string>
     <string name="info_metadata_subtitle">Details</string>
     <string name="dialog_rename_title">Rename file</string>
@@ -189,6 +254,10 @@
     <string name="exif_camera_and_capture">Camera and capture</string>
     <string name="exif_flash_fired">Flash fired</string>
     <string name="exif_flash_off">No flash</string>
+    <string name="exif_aperture_label">Aperture</string>
+    <string name="exif_shutter_label">Shutter</string>
+    <string name="exif_focal_label">Focal</string>
+    <string name="exif_iso_label">ISO</string>
     <string name="exif_location_altitude">%1$.1f m altitude</string>
     <string name="info_tags_title">Tags</string>
     <string name="info_no_tags">No tags added</string>
@@ -207,14 +276,16 @@
 
     <!-- Settings Strings -->
     <string name="settings_title">Settings</string>
-    <string name="settings_section_preferences">Preferences</string>
+    <string name="settings_section_customization">Customization</string>
+    <string name="settings_section_privacy_app">App and privacy</string>
     <string name="settings_language_title">Language</string>
     <string name="settings_language_subtitle">Choose your preferred language</string>
-    <string name="settings_appearance_title">Appearance</string>
-    <string name="settings_appearance_subtitle">Theme, fonts, dynamic colors and layout</string>
-    <string name="settings_display_title">Display</string>
-    <string name="settings_display_subtitle">Photo view options and display preferences</string>
-    <string name="settings_photo_view_header">Photo view</string>
+    <string name="settings_appearance_title">Theme and typography</string>
+    <string name="settings_appearance_subtitle">Theme mode, colors, palette and font</string>
+    <string name="settings_interface_effects_title">Interface and effects</string>
+    <string name="settings_interface_effects_subtitle">Navigation bar, motion and blur</string>
+    <string name="settings_gallery_viewer_title">Gallery and viewer</string>
+    <string name="settings_gallery_viewer_subtitle">Header, badges, trash and player</string>
     <string name="settings_thumbnail_carousel_title">Thumbnail carousel</string>
     <string name="settings_thumbnail_carousel_subtitle">Show photo thumbnail strip at the bottom of the viewer</string>
     <string name="settings_delete_confirmation_title">Delete confirmation</string>
@@ -233,7 +304,7 @@
     <string name="settings_app_icon_title">App icon &amp; label</string>
     <string name="settings_app_icon_subtitle">Customize how Nierika appears on your home screen</string>
     <string name="settings_customize_icon_button">Change icon &amp; label</string>
-    <string name="settings_system_data_header">System &amp; data</string>
+    <string name="settings_system_data_header">Permissions &amp; privacy</string>
     <string name="settings_permissions_title">Permissions</string>
     <string name="settings_permissions_subtitle">Manage required and optional system permissions</string>
     <string name="settings_privacy_info_title">Privacy information</string>
@@ -325,21 +396,29 @@
     <!-- Appearance Strings -->
     <string name="appearance_section_theming">Theming</string>
     <string name="appearance_theme_selection_title">Theme selection</string>
-    <string name="appearance_theme_selection_subtitle">Choose the look that fits your vibe</string>
-    <string name="appearance_dynamic_color_title">Dynamic color</string>
-    <string name="appearance_dynamic_color_subtitle">Use colors based on your wallpaper\nThis disables custom themes</string>
+    <string name="appearance_theme_selection_subtitle">Colors, wallpaper and graphite</string>
+    <string name="appearance_theme_selection_disabled_monochrome">Controlled by Monochrome palette</string>
+    <string name="appearance_palette_style_title">Palette style</string>
+    <string name="appearance_palette_style_subtitle">Select the Material 3 tonal scheme variation</string>
+    <string name="appearance_pure_black_title">Pure Black</string>
+    <string name="appearance_pure_black_subtitle">Pitch-black background for OLED screens in dark mode</string>
     <string name="appearance_section_font_style">Font style</string>
     <string name="appearance_font_selection_title">Font selection</string>
     <string name="appearance_font_selection_subtitle">Choose the font that fits your theme</string>
     <string name="appearance_font_size_title">Font size</string>
     <string name="appearance_font_size_subtitle">Adjust the font size throughout the app</string>
-    <string name="appearance_section_layout_nav">Layout and navigation</string>
-    <string name="appearance_dark_theme_title">Dark theme</string>
-    <string name="appearance_dark_theme_subtitle">Use dark background and high-contrast surfaces</string>
+    <string name="font_scale_very_small">Very small</string>
+    <string name="font_scale_small">Small</string>
+    <string name="font_scale_default">Default</string>
+    <string name="font_scale_large">Large</string>
+    <string name="font_scale_very_large">Very large</string>
+    <string name="appearance_theme_mode_title">Theme mode</string>
+    <string name="appearance_theme_mode_subtitle">Follow system appearance or force light or dark</string>
+    <string name="theme_mode_system">System</string>
+    <string name="theme_mode_light">Light</string>
+    <string name="theme_mode_dark">Dark</string>
     <string name="appearance_album_buttons_location_title">Category buttons position</string>
     <string name="appearance_album_buttons_location_subtitle">Show Favorites, Videos, Screenshots and Trash at top or bottom of Collections</string>
-    <string name="appearance_floating_tab_bar_title">Floating navigation bar</string>
-    <string name="appearance_floating_tab_bar_subtitle">Switch between a floating pill bar and a docked bottom navigation bar</string>
     <string name="settings_show_app_logo_title">Show app logo in top bar</string>
     <string name="settings_show_app_logo_subtitle">Display the Nierika logo next to tab titles in Library and Collections</string>
     <string name="settings_split_media_count_title">Detailed media count</string>
@@ -364,11 +443,27 @@
     <string name="font_system_font">System font</string>
     <string name="theme_bs_title">Theme selection</string>
     <string name="theme_bs_subtitle">Choose the look that fits your vibe</string>
+    <string name="theme_name_dynamic">Dynamic</string>
+    <string name="theme_name_monochrome">Graphite</string>
+    <string name="theme_name_pink">Pink</string>
+    <string name="theme_name_rose">Rose</string>
+    <string name="theme_name_red">Red</string>
+    <string name="theme_name_orange">Orange</string>
+    <string name="theme_name_yellow">Yellow</string>
+    <string name="theme_name_chartreuse">Chartreuse</string>
+    <string name="theme_name_green">Green</string>
+    <string name="theme_name_teal">Teal</string>
+    <string name="theme_name_cyan">Cyan</string>
+    <string name="theme_name_blue">Blue</string>
+    <string name="theme_name_indigo">Indigo</string>
+    <string name="theme_name_purple">Purple</string>
+    <string name="theme_dynamic_subtitle">Wallpaper</string>
+    <string name="theme_monochrome_subtitle">Neutral</string>
     <string name="location_top">Top</string>
     <string name="location_bottom">Bottom</string>
 
     <!-- About Strings -->
-    <string name="about_version">v1.0</string>
+    <string name="about_version">v1.1.0</string>
     <string name="about_section_information">Information</string>
     <string name="about_view_source_code_title">View source code</string>
     <string name="about_release_notes_title">Release notes</string>
@@ -388,6 +483,9 @@
     <string name="update_new_version_dialog_title">New version available</string>
     <string name="update_new_version_desc">Version %1$s is available on GitHub Releases.</string>
     <string name="update_new_version_action_view">View release</string>
+    <string name="update_new_version_skip_checkbox">Skip this version</string>
+    <string name="update_available_subtitle">Version %1$s available</string>
+    <string name="action_retry">Retry</string>
     <string name="update_dialog_up_to_date_title">You are up to date</string>
     <string name="update_dialog_up_to_date_desc">Nierika is running the latest available version (%1$s).</string>
     <string name="update_dialog_future_version_title">Time traveler detected</string>
@@ -417,6 +515,28 @@
     <string name="release_notes_feature_vault_desc">Private isolated sandbox to securely lock photos and videos with PIN and biometric protection.</string>
     <string name="release_notes_feature_canvas_title">Canvas Expansion &amp; Editing</string>
     <string name="release_notes_feature_canvas_desc">Expand photo canvas to larger aspect ratios with blurred or solid borders, plus a full suite of photo and video editing tools.</string>
+    <string name="release_notes_v11_header">Version 1.1</string>
+    <string name="release_notes_v11_tag">Latest</string>
+    <string name="release_notes_v11_grid_title">Grid layouts and grouping</string>
+    <string name="release_notes_v11_grid_desc">Choose between 3x3, 4x4, 5x5, or Comfortable layouts, with independent date grouping by day, week, month, or year.</string>
+    <string name="release_notes_v11_palette_title">New palette styles</string>
+    <string name="release_notes_v11_palette_desc">Choose between 3 palette styles: subtle Tonal Spot, vivid pastel Expressive, or authentic Fidelity.</string>
+    <string name="release_notes_v11_motion_title">New photo animations</string>
+    <string name="release_notes_v11_motion_desc">Photos now open from their exact spot in the grid and return to it when closed.</string>
+    <string name="release_notes_v11_player_title">New video player</string>
+    <string name="release_notes_v11_player_desc">Redesigned controls and look, closer to Material 3 Expressive, with precise scrubbing.</string>
+    <string name="release_notes_v11_custom_title">More customization</string>
+    <string name="release_notes_v11_custom_desc">A new navigation bar style and selectable styles for the video player slider.</string>
+    <string name="release_notes_v11_collections_title">Collections views &amp; sorting</string>
+    <string name="release_notes_v11_collections_desc">Switch between list or column layouts for your albums and sort them by date, item count, or name.</string>
+    <string name="release_notes_v11_fixes_title">Bug fixes &amp; improvements</string>
+    <string name="release_notes_v11_fixes_desc">Smoother system animations, better behavior in some features, and performance optimizations.</string>
+    <string name="whats_new_dialog_title">What\'s new in %1$s</string>
+    <string name="whats_new_action_history">Full history</string>
+    <string name="whats_new_v11_summary_grid">Flexible 3x3 to Comfy grids with independent date grouping</string>
+    <string name="whats_new_v11_summary_theme">Tonal Spot, Expressive, and Fidelity palettes plus smoother photo transitions</string>
+    <string name="whats_new_v11_summary_player">Redesigned M3 Expressive video player with precision scrubbing</string>
+    <string name="whats_new_v11_summary_collections">List or column views and flexible sorting for albums</string>
 
     <!-- Album Form (New & Edit Album) Strings -->
     <string name="album_form_new_title">New album</string>
@@ -433,6 +553,9 @@
     <string name="album_form_badge_cover">Cover</string>
     <string name="tooltip_set_as_cover">Set as album cover</string>
     <string name="album_form_add_photo">Add photo</string>
+    <string name="album_form_add_media">Add media</string>
+    <string name="album_form_remove_media">Remove from album</string>
+    <string name="action_close">Close</string>
     <string name="album_form_select_photos">Select photos</string>
     <string name="album_form_add_to_album">Add to %1$s</string>
     <string name="album_form_add_tag">Add tag</string>
@@ -463,6 +586,7 @@
     <string name="ocr_scanning_text">Scanning text…</string>
     <string name="ocr_text_blocks_found">%d text blocks detected</string>
     <string name="ocr_no_text_found">No text detected in this photo</string>
+    <string name="ocr_error_unavailable">Text recognition is unavailable right now. Wait for Google Play Services to finish downloading the model.</string>
     <string name="ocr_action_copy_all">Copy all</string>
     <string name="ocr_copied_to_clipboard">Text copied to clipboard</string>
     <string name="ocr_paragraph_title">Paragraph %d</string>
@@ -479,6 +603,10 @@
     <string name="video_cd_mute">Mute</string>
     <string name="video_cd_unmute">Unmute</string>
     <string name="video_cd_pip">Picture in Picture</string>
+    <string name="scrubber_speed_hi">Hi-Speed</string>
+    <string name="scrubber_speed_half">Half-Speed</string>
+    <string name="scrubber_speed_quarter">Quarter-Speed</string>
+    <string name="scrubber_speed_fine">Fine</string>
 
     <!-- Toast Notification Strings -->
     <string name="toast_duplicate_success">Media duplicated successfully</string>
@@ -540,12 +668,15 @@
     <!-- Full-Screen Search Strings -->
     <string name="search_hint">Search photos, tags, albums, dates…</string>
     <string name="search_filter_all">All</string>
+    <string name="search_filter_favorites">Favorites</string>
     <string name="search_filter_tags"># Tags</string>
     <string name="search_filter_albums">Albums</string>
     <string name="search_filter_photos">Photos</string>
     <string name="search_filter_videos">Videos</string>
     <string name="search_filter_date">Date</string>
     <string name="search_pick_date">Select date</string>
+    <string name="search_section_categories">Categories</string>
+    <string name="category_gifs">GIFs</string>
     <string name="search_section_tags">Tags</string>
     <string name="search_section_albums">Albums</string>
     <string name="search_section_media">Photos &amp; Videos</string>
@@ -598,9 +729,15 @@
     <string name="walkthrough_title_zip">Export &amp; import your albums</string>
     <string name="walkthrough_desc_zip">Package entire albums into a compressed archive to share with anyone or backup to your computer with ease.</string>
 
+    <string name="walkthrough_badge_customization">Full customization</string>
+    <string name="walkthrough_title_customization">Tailor every visual detail</string>
+    <string name="walkthrough_desc_customization">Adjust light or dark mode, 14 color themes, palettes, navigation bars, badges, category placement, and the viewer carousel in Settings.</string>
+
     <string name="walkthrough_action_skip">Skip</string>
     <string name="walkthrough_action_next">Next</string>
     <string name="walkthrough_action_start">Start exploring</string>
+    <string name="walkthrough_action_explore">Explore</string>
+    <string name="walkthrough_action_customize">Customize now</string>
 
     <string name="settings_about_walkthrough_title">Welcome walkthrough</string>
     <string name="settings_about_walkthrough_subtitle">Revisit Nierika\'s core features and design</string>
@@ -612,4 +749,149 @@
     <string name="walkthrough_hero_sample_count_2">38 items</string>
     <string name="walkthrough_hero_zip_exporting_title">Exporting Vacation</string>
     <string name="walkthrough_hero_zip_progress_count">142 of 230 files processed</string>
+    <string name="walkthrough_hero_custom_palettes">Palettes &amp; colors</string>
+    <string name="walkthrough_hero_custom_theme_mode">Light &amp; dark</string>
+    <string name="walkthrough_hero_custom_carousel">Viewer carousel</string>
+    <string name="walkthrough_hero_custom_layout">Bars &amp; badges</string>
+
+    <!-- Player Slider Style Settings -->
+    <string name="settings_player_slider_style_title">Video player slider style</string>
+    <string name="settings_player_slider_style_subtitle">Choose progress bar appearance</string>
+    <string name="slider_style_squiggly">Squiggly</string>
+    <string name="slider_style_squiggly_desc">Dynamic wavy line with fluid flattening</string>
+    <string name="slider_style_wavy">Wavy</string>
+    <string name="slider_style_wavy_desc">Material 3 expressive sine wave</string>
+    <string name="slider_style_slim">Slim</string>
+    <string name="slider_style_slim_desc">Clean straight linear track</string>
+
+    <!-- Navigation Bar Style Settings -->
+    <string name="settings_navbar_style_title">Navigation bar style</string>
+    <string name="settings_navbar_style_subtitle">Choose the bottom navigation layout for your gallery</string>
+    <string name="navbar_style_floating_pill">Floating capsule</string>
+    <string name="navbar_style_floating_pill_desc">Compact pill with expanding active icon and satellite search</string>
+    <string name="navbar_style_docked_bar">Docked bar</string>
+    <string name="navbar_style_docked_bar_desc">Full-width bottom bar with horizontal tabs</string>
+    <string name="navbar_style_experimental_pill">Unified pill</string>
+    <string name="navbar_style_experimental_pill_desc">All-in-one floating capsule with vertical icons and tonal indicator</string>
+    <string name="navbar_style_experimental_split_pill">Split pill</string>
+    <string name="navbar_style_experimental_split_pill_desc">Left tab capsule with vertical icons and right satellite search</string>
+
+    <!-- Progressive Gradient Settings -->
+    <string name="settings_progressive_gradient_title">Progressive gradients</string>
+    <string name="settings_progressive_gradient_subtitle">Smooth optical fade on top and bottom bars</string>
+    <string name="gradient_mode_top">Top only</string>
+    <string name="gradient_mode_bottom">Bottom only</string>
+    <string name="gradient_mode_both">Both</string>
+    <string name="gradient_mode_none">None</string>
+
+    <!-- Palette Style Settings -->
+    <string name="palette_style_bs_title">Palette style</string>
+    <string name="palette_style_bs_subtitle">Customize how colors adapt and contrast across the interface</string>
+    <string name="palette_style_tonal_spot_title">Tonal Spot</string>
+    <string name="palette_style_tonal_spot_desc">Default Material 3 scheme with balanced saturation and neutral surfaces</string>
+    <string name="palette_style_expressive_title">Expressive</string>
+    <string name="palette_style_expressive_desc">Rotated complementary accents with bold contrast and rich tinted containers</string>
+    <string name="palette_style_vibrant_title">Vibrant</string>
+    <string name="palette_style_vibrant_desc">Maximum chroma saturation across all accent tones while preserving harmony</string>
+    <string name="palette_style_fidelity_title">Fidelity</string>
+    <string name="palette_style_fidelity_desc">Strict reproduction of seed color chroma with analogous accent relationships</string>
+    <string name="palette_style_monochrome_title">Monochrome</string>
+    <string name="palette_style_monochrome_desc">Pure grayscale black and white across the entire interface regardless of theme</string>
+    <string name="palette_style_rainbow_title">Rainbow</string>
+    <string name="palette_style_rainbow_desc">Wide chromatic distribution spanning playful multi-color accents across the UI</string>
+
+    <!-- Interface Customization Settings -->
+    <string name="settings_subsection_navigation_motion">Navigation and motion</string>
+    <string name="settings_subsection_blur_edges">Blur and edges</string>
+    <string name="settings_subsection_library_collections">Library and collections</string>
+    <string name="settings_subsection_media_viewer">Viewer and player</string>
+
+    <!-- Haze Glass & Blur Settings -->
+    <string name="settings_glass_effect_type_title">Effect type</string>
+    <string name="settings_glass_effect_type_subtitle">Select between progressive blur or optical glass simulation</string>
+    <string name="settings_glass_effect_blur">Blur</string>
+    <string name="settings_glass_effect_glass">Glass</string>
+    <string name="settings_haze_performance_title">Optimization &amp; performance</string>
+    <string name="settings_haze_performance_subtitle">Tune rendering budget, downscaling and battery efficiency</string>
+    <string name="settings_haze_performance_bs_title">Performance mode</string>
+    <string name="settings_haze_performance_bs_subtitle">Select the hardware budget and sampling quality for Haze effects</string>
+    <string name="settings_haze_performance_auto_title">Automatic</string>
+    <string name="settings_haze_performance_auto_desc">Intelligent adaptive sampling tuned dynamically to device capabilities</string>
+    <string name="settings_haze_performance_balanced_title">Balanced</string>
+    <string name="settings_haze_performance_balanced_desc">Equal balance between high visual clarity and battery consumption</string>
+    <string name="settings_haze_performance_speed_title">Performance</string>
+    <string name="settings_haze_performance_speed_desc">Downscaled buffer sampling for maximum framerate on high refresh displays</string>
+    <string name="settings_haze_performance_quality_title">Quality</string>
+    <string name="settings_haze_performance_quality_desc">Full resolution shaders and maximum optical fidelity for powerful devices</string>
+    <string name="settings_glass_style_title">Glass optical style</string>
+    <string name="settings_glass_style_subtitle">Select the optical refraction and light dispersion behavior</string>
+    <string name="settings_glass_style_regular">Regular</string>
+    <string name="settings_glass_style_clear">Clear</string>
+    <string name="settings_blur_intensity_title">Blur intensity</string>
+    <string name="settings_blur_intensity_subtitle">Adjust blur strength between 25% and 100%</string>
+
+    <!-- Motion System -->
+    <string name="settings_subsection_motion">Motion system</string>
+    <string name="settings_motion_style_title">Animations and motion</string>
+    <string name="settings_motion_style_subtitle">Spring physics and interface responsiveness</string>
+    <string name="motion_style_expressive_title">Expressive</string>
+    <string name="motion_style_expressive_desc">Playful spring bounce and elastic morphing across interface components</string>
+    <string name="motion_style_standard_title">Standard</string>
+    <string name="motion_style_standard_desc">Balanced and smooth transitions with subtle overshoot</string>
+    <string name="motion_style_reduced_title">Reduced</string>
+    <string name="motion_style_reduced_desc">Near-instant transitions with minimal movement for maximum performance</string>
+
+    <!-- Collections Display & Sort Options -->
+    <string name="collections_albums_section_title">Albums</string>
+    <string name="tooltip_collections_display_options">Album view and sort</string>
+    <string name="collections_display_options_title">Albums display</string>
+    <string name="collections_columns_label">Columns</string>
+    <string name="collections_layout_list">List</string>
+    <string name="collections_columns_2">2 col</string>
+    <string name="collections_columns_3">3 col</string>
+    <string name="collections_columns_4">4 col</string>
+    <string name="collections_sort_by_custom">Custom</string>
+    <string name="collections_sort_by_count">Count</string>
+    <string name="collections_sort_by_name">Name</string>
+    <string name="action_move_album_before">Move album earlier</string>
+    <string name="action_move_album_after">Move album later</string>
+    <string name="sort_descending">Descending</string>
+    <string name="sort_ascending">Ascending</string>
+
+    <!-- Media Badges Customization -->
+    <string name="badge_gif">GIF</string>
+    <string name="badge_trash_days_format">%1$dd</string>
+    <string name="settings_media_badges_title">Media badges</string>
+    <string name="settings_media_badges_subtitle">Style, uniform size and corner placement</string>
+    <string name="settings_media_badges_bs_title">Media badges</string>
+    <string name="settings_media_badges_bs_subtitle">Customize appearance, size and corner grouping</string>
+    <string name="badge_style_label">Style</string>
+    <string name="badge_style_blur">Haze blur</string>
+    <string name="badge_style_solid">Solid M3E</string>
+    <string name="badge_style_minimal">Minimal</string>
+    <string name="badge_size_label">Size</string>
+    <string name="badge_size_small">Small</string>
+    <string name="badge_size_medium">Medium</string>
+    <string name="badge_size_large">Large</string>
+    <string name="badge_positions_label">Corner positions</string>
+    <string name="badge_pos_media_type">GIF and video</string>
+    <string name="badge_pos_favorite">Favorite</string>
+    <string name="badge_pos_trash">Trash remaining days</string>
+    <string name="badge_corner_top_start">Top left</string>
+    <string name="badge_corner_top_end">Top right</string>
+    <string name="badge_corner_bottom_start">Bottom left</string>
+    <string name="badge_corner_bottom_end">Bottom right</string>
+
+    <!-- Album Photo Picker -->
+    <string name="action_add_count">Add %d</string>
+    <string name="tooltip_grid_density">Grid density</string>
+    <string name="picker_already_in_album_hint">Already in album</string>
+
+    <!-- Expressive Inputs & Time Scroll -->
+    <string name="action_show_pin">Show PIN</string>
+    <string name="action_hide_pin">Hide PIN</string>
+    <string name="action_error_description">Validation error</string>
+    <string name="album_form_description_label">Description</string>
+    <string name="time_picker_switch_to_keyboard">Switch to keyboard input</string>
+    <string name="time_picker_switch_to_scroll">Switch to wheel selector</string>
 </resources>

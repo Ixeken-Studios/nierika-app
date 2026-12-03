@@ -3,6 +3,7 @@ package com.ixeken.nierika.feature.collections
 import androidx.compose.runtime.Immutable
 import com.ixeken.nierika.core.domain.model.Album
 import com.ixeken.nierika.core.domain.model.AlbumButtonsLocation
+import com.ixeken.nierika.core.domain.model.CollectionsAlbumDisplay
 
 /**
  * Estado UI inmutable para la pantalla de Colecciones (Collections).
@@ -15,6 +16,7 @@ data class CollectionsUiState(
     val videosCount: Int = 0,
     val cameraCount: Int = 0,
     val trashCount: Int = 0,
-    val albumButtonsLocation: AlbumButtonsLocation = AlbumButtonsLocation.BOTTOM,
+    val albumButtonsLocation: AlbumButtonsLocation = AlbumButtonsLocation.TOP,
+    val albumDisplay: CollectionsAlbumDisplay = CollectionsAlbumDisplay(),
     val isLoading: Boolean = false
 )

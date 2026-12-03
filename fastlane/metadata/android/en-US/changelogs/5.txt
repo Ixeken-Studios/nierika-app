@@ -1,0 +1,7 @@
+Nierika 1.1.0
+• Grids (3x3–5x5, Comfy) by day/week/month/year & swipe-to-select.
+• List/column album views & custom drag-and-drop, date, count, or name sort.
+• Tonal Spot, Expressive, Fidelity & Monochrome palettes + Pure Black OLED.
+• Grid-to-viewer transitions, 4 nav bar styles & 3 motion styles.
+• M3 Expressive video player with 3 slider styles & precision scrubbing.
+• On-device OCR, GIF export & Pixel/Pixel Fold frames with transparent PNG.

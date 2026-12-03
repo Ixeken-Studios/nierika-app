@@ -34,6 +34,11 @@ interface AlbumRepository {
 
     suspend fun deleteAlbum(albumId: Long)
 
+    /**
+     * Persiste el orden manual completo de albumes personalizados en una sola operacion atomica.
+     */
+    suspend fun updateAlbumsOrder(orderedIds: List<Long>)
+
     suspend fun addMediaToAlbum(albumId: Long, mediaId: Long): Boolean
 
     suspend fun addMediaBatchToAlbum(albumId: Long, mediaIds: List<Long>, firstCoverUri: String? = null): AddToAlbumResult

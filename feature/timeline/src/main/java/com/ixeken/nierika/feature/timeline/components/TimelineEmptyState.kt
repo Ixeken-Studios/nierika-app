@@ -11,11 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.PhotoLibrary
-import androidx.compose.material.icons.filled.VideoLibrary
+import androidx.compose.ui.res.painterResource
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -29,6 +25,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ixeken.nierika.core.domain.model.QuickFilter
+import com.ixeken.nierika.core.designsystem.icon.NierikaIcons
 import com.ixeken.nierika.core.designsystem.R
 
 /**
@@ -42,22 +39,22 @@ fun TimelineEmptyState(
 ) {
     val (icon, titleRes, subtitleRes) = when (quickFilter) {
         QuickFilter.FAVORITES -> Triple(
-            Icons.Filled.Favorite,
+            NierikaIcons.Favorite,
             R.string.empty_favorites_title,
             R.string.empty_favorites_subtitle
         )
         QuickFilter.VIDEOS -> Triple(
-            Icons.Filled.VideoLibrary,
+            NierikaIcons.VideoLibrary,
             R.string.empty_videos_title,
             R.string.empty_videos_subtitle
         )
         QuickFilter.TRASH -> Triple(
-            Icons.Filled.Delete,
+            NierikaIcons.Delete,
             R.string.empty_trash_title,
             R.string.empty_trash_subtitle
         )
         else -> Triple(
-            Icons.Filled.PhotoLibrary,
+            NierikaIcons.PhotoLibrary,
             R.string.empty_timeline_title,
             R.string.empty_timeline_subtitle
         )
@@ -78,7 +75,7 @@ fun TimelineEmptyState(
             contentAlignment = Alignment.Center
         ) {
             Icon(
-                imageVector = icon,
+                painter = painterResource(icon),
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.size(44.dp)

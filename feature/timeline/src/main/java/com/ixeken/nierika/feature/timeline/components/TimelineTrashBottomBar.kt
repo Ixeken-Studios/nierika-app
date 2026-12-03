@@ -1,8 +1,6 @@
 package com.ixeken.nierika.feature.timeline.components
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.layout.Arrangement
@@ -13,10 +11,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.RestoreFromTrash
+import androidx.compose.ui.res.painterResource
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -28,11 +23,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import com.ixeken.nierika.core.designsystem.icon.NierikaIcons
 import com.ixeken.nierika.core.designsystem.R
 import com.ixeken.nierika.core.designsystem.component.ButtonWithAnimatedShape
 import com.ixeken.nierika.core.designsystem.component.FilledTonalButtonWithAnimatedShape
 import com.ixeken.nierika.core.designsystem.theme.nierikaMotionScheme
+import com.ixeken.nierika.core.designsystem.theme.tokens.NierikaPrimitives
+import com.ixeken.nierika.core.designsystem.theme.tokens.tokens
 
 /**
  * Barra flotante inferior de acciones rápidas para la vista de Papelera en Timeline.
@@ -46,6 +43,7 @@ fun TimelineTrashBottomBar(
     onEmptyTrash: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val tokens = MaterialTheme.tokens
     val motionScheme = MaterialTheme.nierikaMotionScheme
 
     AnimatedVisibility(
@@ -60,37 +58,37 @@ fun TimelineTrashBottomBar(
         ),
         modifier = modifier
             .navigationBarsPadding()
-            .padding(bottom = 24.dp)
+            .padding(bottom = tokens.spacing.sectionGap)
     ) {
         Surface(
-            shape = RoundedCornerShape(32.dp),
-            color = MaterialTheme.colorScheme.surfaceContainerHighest,
-            shadowElevation = 6.dp,
-            tonalElevation = 6.dp,
-            modifier = Modifier.padding(horizontal = 16.dp)
+            shape = tokens.shapes.extraLarge,
+            color = tokens.colors.surfaceContainerHighest,
+            shadowElevation = tokens.spacing.inlineGap + 2.dp,
+            tonalElevation = tokens.spacing.inlineGap + 2.dp,
+            modifier = Modifier.padding(horizontal = tokens.spacing.screenPadding)
         ) {
             Row(
-                modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                modifier = Modifier.padding(horizontal = tokens.spacing.screenPadding - 2.dp, vertical = tokens.spacing.elementGap),
+                horizontalArrangement = Arrangement.spacedBy(tokens.spacing.mediumGap),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 FilledTonalButtonWithAnimatedShape(
                     onClick = onRestoreAll,
                     colors = ButtonDefaults.filledTonalButtonColors(
-                        containerColor = MaterialTheme.colorScheme.primaryContainer,
-                        contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                        containerColor = tokens.colors.primaryContainer,
+                        contentColor = tokens.colors.onPrimaryContainer
                     ),
-                    modifier = Modifier.height(44.dp)
+                    modifier = Modifier.height(NierikaPrimitives.space48 - 4.dp)
                 ) {
                     Icon(
-                        imageVector = Icons.Filled.RestoreFromTrash,
+                        painter = painterResource(NierikaIcons.RestoreFromTrash),
                         contentDescription = null,
-                        modifier = Modifier.size(18.dp)
+                        modifier = Modifier.size(NierikaPrimitives.space20 - 2.dp)
                     )
-                    Spacer(modifier = Modifier.width(8.dp))
+                    Spacer(modifier = Modifier.width(tokens.spacing.elementGap))
                     Text(
                         text = stringResource(R.string.action_restore_all),
-                        fontSize = 14.sp,
+                        style = tokens.typography.label,
                         fontWeight = FontWeight.Bold
                     )
                 }
@@ -98,20 +96,20 @@ fun TimelineTrashBottomBar(
                 ButtonWithAnimatedShape(
                     onClick = onEmptyTrash,
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.error,
-                        contentColor = MaterialTheme.colorScheme.onError
+                        containerColor = tokens.colors.error,
+                        contentColor = tokens.colors.onError
                     ),
-                    modifier = Modifier.height(44.dp)
+                    modifier = Modifier.height(NierikaPrimitives.space48 - 4.dp)
                 ) {
                     Icon(
-                        imageVector = Icons.Filled.Delete,
+                        painter = painterResource(NierikaIcons.Delete),
                         contentDescription = null,
-                        modifier = Modifier.size(18.dp)
+                        modifier = Modifier.size(NierikaPrimitives.space20 - 2.dp)
                     )
-                    Spacer(modifier = Modifier.width(8.dp))
+                    Spacer(modifier = Modifier.width(tokens.spacing.elementGap))
                     Text(
                         text = stringResource(R.string.action_empty_trash),
-                        fontSize = 14.sp,
+                        style = tokens.typography.label,
                         fontWeight = FontWeight.Bold
                     )
                 }

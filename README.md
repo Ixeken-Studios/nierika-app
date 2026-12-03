@@ -1,6 +1,6 @@
 # Nierika - Modern Gallery & Vault
 
-**Nierika** is a clean, modern, and privacy-focused gallery app for Android, built with Kotlin and Jetpack Compose. Crafted around Material Design 3 Expressive, it gives you smooth animations, adaptive support for foldables and large screens, deep visual personalization, built-in photo and video editing, and a protected secret vault—all while staying 100% offline with zero ads and zero tracking.
+**Nierika** is a clean, modern, and privacy-focused gallery app for Android, built with Kotlin and Jetpack Compose. Crafted around Material Design 3 Expressive, it gives you tripartite spatial motion, adaptive support for foldables and large screens, deep visual personalization, on-device OCR, a full photo and video studio with GIF export and Pixel device frames, and a protected secret vault—all while staying 100% offline with zero ads and zero tracking.
 
 [<img src="https://img.shields.io/badge/Download-Latest_Release-6A994E?style=for-the-badge&logo=android&logoColor=white" height="45">](https://github.com/Ixeken-Studios/nierika-app/releases/latest)
 
@@ -10,38 +10,39 @@
 ## Key Features
 
 ### Material 3 Expressive Design & Theming
-- **Foldables & large screens:** Fully adaptive UI designed for foldables, tablets, and wide displays, scaling seamlessly with dynamic multi-column grids and orientation changes.
-- **Fluid animations:** Smooth spring motion and gesture transitions that feel lively and natural.
-- **Dynamic colors:** Adapts automatically to your wallpaper, or lets you choose from 13 custom color palettes.
-- **Custom typography:** Switch freely between 8 bundled fonts (Google Sans Flex, Outfit, DM Sans, Nunito, Josefin Sans, and more) or keep your system default font.
-- **Customizable layout:** Pick between a modern floating pill navbar and a classic docked bottom bar, and adjust category button positions to your liking.
+- **Foldables & large screens:** Adaptive UI designed for foldables, tablets, and wide displays with responsive multi-column grids, canonical `NavigationRail` layouts, and a multi-tier adaptive editor.
+- **Tripartite motion & spatial transitions:** Choose between **Expressive**, **Standard**, and **Reduced** motion styles. Photos open from and return to their exact grid position with predictive back gesture support.
+- **Dynamic colors, palette styles & Pure Black OLED:** Adapt to your wallpaper with Dynamic Color or pick from 13 color seeds (including Graphite), 4 palette styles (**Tonal Spot**, **Expressive**, **Fidelity**, **Monochrome**), and **Pure Black** mode for OLED displays.
+- **Custom typography:** Switch freely between 8 bundled local fonts (`Google Sans Flex`, `Outfit`, `DM Sans`, `Nunito`, `Josefin Sans`, `Anonymous Pro`, `Kode Mono`, `Lilita One`) or your system default font.
+- **Customizable bars & glass effects:** Pick from 4 navigation bar styles (**Floating Pill**, **Docked Bar**, **Experimental Pill**, **Split Pill**), configure progressive frosted glass blur intensity via Haze, and customize media badge styles.
 
-### Media Organization & Custom Albums
-- **Versatile timeline:** View your photos by Day, Month, or in a clean "Comfy" grid, complete with an interactive date bubble for fast scrolling.
-- **Custom albums:** Organize collections with personalized cover photos, custom descriptions, and tags.
-- **Smart filters:** Quick shortcuts for Favorites, Videos, Screenshots, Camera shots, Uncategorized items, and Trash.
-- **Export & import via .ZIP:** Easily back up or move entire albums using standard .zip files without relying on cloud services.
-- **Batch management:** Multi-select items to organize, favorite, move to trash, or restore in seconds.
+### Media Organization, Search & Custom Albums
+- **Flexible grids & date grouping:** Switch between **3x3**, **4x4**, **5x5**, and **Comfy** layouts with independent chronological grouping by **Day**, **Week**, **Month**, or **Year**, an interactive date fast scroller, and continuous swipe-to-select with auto-scroll.
+- **Custom albums & drag-and-drop sorting:** Organize collections with personalized covers, descriptions, and tags. Switch between list or 2/3/4-column layouts and sort by **Custom** drag-and-drop order, **Date**, **Item count**, or **Name**.
+- **Smart search & filters:** Browse by **Favorites**, **Videos**, **GIFs**, **Screenshots**, **Camera**, **Uncategorized**, and **Trash**, or search across albums, tags, and media types.
+- **Export & import via .ZIP:** Back up or move entire albums using standard `.zip` archives without relying on cloud services.
+- **Batch management:** Multi-select items via tap or continuous drag gesture to organize, favorite, move to trash, or restore in seconds.
+
+### Immersive Viewer, OCR & Video Player
+- **M3 Expressive video player:** Redesigned controls with 3 selectable progress slider styles (**Squiggly**, **Wavy**, **Slim**), variable precision scrubbing (`1x`, `0.5x`, `0.25x`, `Fine`), playback speed options, and Picture-in-Picture (PiP).
+- **On-device text recognition (OCR):** Detect, select, copy, search, and share text directly from photos offline using on-device ML Kit recognition.
+- **EXIF details, date editor & privacy cleaner:** Inspect camera model, exposure settings, ISO, focal length, flash status, and GPS altitude, adjust capture date and time, or strip metadata in one tap before sharing.
 
 ### Built-in Photo & Video Studio
-- **Canvas expansion:** Enlarge your photo frame to square (1:1), portrait (4:5, 9:16), wide (16:9), or custom ratios using blurred background fills or solid colors.
-- **Photo adjustments:** Simple sliders to fine-tune brightness, contrast, saturation, highlights, shadows, and warmth.
+- **Canvas expansion & Pixel device frames:** Expand photo frames to square (`1:1`), portrait (`4:5`, `9:16`), wide (`16:9`), or custom ratios with blurred or solid fills, or wrap screenshots and photos in minimal **Pixel** and **Pixel Fold** device frames (`Portrait`/`Landscape`, `Fit`/`Fill`, `Black`/`White`) with transparent `.png` export.
+- **Photo adjustments:** Tactile sliders with zero detent to fine-tune brightness, contrast, saturation, highlights, shadows, and warmth.
 - **Markup & privacy blur:** Draw with custom brush sizes, write styled text, or use the pixelate tool to censor sensitive information.
-- **Crop & rotate:** Freeform and preset crop ratios, 90° rotation, and horizontal or vertical flipping.
-- **Video editing:** Trim playback, adjust volume levels, mute audio, or save any video frame as a photo, powered by AndroidX Media3.
+- **Crop & rotate:** Custom Compose cropper with freeform and preset ratios, 90° rotation, and horizontal or vertical flipping.
+- **Video editing & GIF export:** Trim playback, adjust volume levels, mute audio, adjust speed, save any video frame as a photo, or export clips as animated `.GIF` (`10`/`15 FPS`, `360p`/`480p`), powered by AndroidX Media3.
 
 ### Secret Vault & Camouflage
 - **Protected vault:** An isolated space locked with your PIN or biometric fingerprint/face unlock to keep private photos and videos away from gallery scans.
-- **Stealth disguise:** Change the launcher icon and name at any time to disguise Nierika as **Nepo Calculator**, **Drafto Notes**, **Camera**, **Library**, or standard **Gallery**.
-- **ZIP backup:** Export your secret vault into a standard ZIP archive whenever you need to save a local backup.
-
-### EXIF Details & Metadata Cleaner
-- **Photo info at a glance:** Inspect camera model, exposure settings, ISO, focal length, flash status, and GPS altitude.
-- **One-tap privacy cleaner:** Strip all camera, device, and location tags from photos before sharing them online.
+- **Stealth disguise:** Change the launcher icon and name at any time to disguise Nierika as **Nepo Calculator**, **Drafto Notes**, **Camera**, **Library**, **Photos**, or standard **Gallery**.
+- **ZIP backup:** Export your secret vault into a standard `.zip` archive whenever you need to save a local backup.
 
 ### 100% Offline & Absolute Privacy
 - **No ads, no trackers:** Zero telemetry, zero analytics libraries, and zero cloud uploads. Your memories stay strictly on your phone.
-- **Transparent updates:** An optional update checker that only contacts GitHub Releases when you explicitly ask it to.
+- **Transparent updates:** An optional update checker that only contacts GitHub Releases when you choose to check for updates.
 
 ## Screenshots
 
@@ -62,15 +63,15 @@
 
 | Layer | Technology |
 |---|---|
-| Language | Kotlin 2.x |
-| UI & Design | Jetpack Compose, Material Design 3 Expressive, Compose Navigation, Coil 3 |
+| Language | Kotlin 2.4 |
+| UI & Design | Jetpack Compose (BOM 2026.11.01), Material Design 3 Expressive, Haze 2.1 |
 | Architecture | Multi-Module Gradle, Clean Architecture, MVI (Model-View-Intent) |
 | Dependency Injection | Dagger Hilt 2.60 |
-| Media & Playback | AndroidX Media3 (ExoPlayer, Transformer, Effects), Coil (Images, GIFs, Videos) |
+| Media & Playback | AndroidX Media3 1.11 (ExoPlayer, Transformer, Effects), Coil 3 (Images, GIFs, Videos) |
 | Database & Persistence | Room 2.8, DataStore Preferences, Paging 3 |
-| Image Processing | AndroidX ExifInterface, Vanniktech Image Cropper |
+| Image & Text Processing | AndroidX ExifInterface, Custom Compose Cropper, On-device ML Kit Text Recognition |
 | Security & Biometrics | AndroidX Biometric |
-| Build & Tooling | Kotlin DSL, Version Catalogs (`libs.versions.toml`), KSP, R8/Proguard optimization |
+| Build & Tooling | Kotlin DSL, Version Catalogs (`libs.versions.toml`), KSP, R8 Full Mode optimization |
 
 <p align="center">
   <img src="https://ziadoua.github.io/m3-Markdown-Badges/badges/Android/android2.svg">&nbsp;&nbsp;
@@ -82,8 +83,8 @@
 ## Requirements
 
 To build and run Nierika locally, ensure you have:
-- **Android Studio Koala** (2024.1.1) or newer.
-- **JDK 17** or newer (Android Studio comes with an embedded JetBrains Runtime JBR which is fully compatible).
+- **Android Studio** compatible with AGP 9.5.
+- **JDK 21** (configured via Gradle JVM toolchain).
 - **Android SDK Platform 37** (Minimum SDK 34) installed via Android Studio SDK Manager.
 
 ## Getting Started
@@ -109,13 +110,16 @@ The compiled APKs will be located in: `app/build/outputs/apk/`
 ## Acknowledgements
 
 - **[Material Design 3](https://m3.material.io/)** - For the modern, expressive design foundation and tonal palette system.
-- **[Coil](https://coil-kt.github.io/coil/)** - For lightweight, asynchronous image and video thumbnail loading.
-- **[AndroidX Media3](https://developer.android.com/media/media3)** - For media playback and video transformer editing engines.
-- **[Android Image Cropper](https://github.com/CanHub/Android-Image-Cropper)** - For robust cropping and transformation utilities.
+- **[Coil](https://coil-kt.github.io/coil/)** - For lightweight, asynchronous image, GIF, and video thumbnail loading.
+- **[AndroidX Media3](https://developer.android.com/media/media3)** - For media playback, Picture-in-Picture support, and video transformer editing engines.
+- **[Haze](https://github.com/chrisbanes/haze)** - For progressive frosted glass blur effects in Jetpack Compose.
+- **[ML Kit Text Recognition](https://developers.google.com/ml-kit/vision/text-recognition)** - For fast on-device offline OCR text detection.
 
 ## License
 <p align="center">
-  <img src="https://ziadoua.github.io/m3-Markdown-Badges/badges/LicenceMIT/licencemit2.svg">
+  <a href="LICENSE">
+    <img src="https://img.shields.io/badge/License-GPLv3-blue.svg?style=for-the-badge" alt="License: GPL v3">
+  </a>
 </p>
 
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+This project is licensed under the GNU General Public License v3.0 - see the [LICENSE](LICENSE) file for details.

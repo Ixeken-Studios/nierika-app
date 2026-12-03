@@ -21,10 +21,7 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Close
+import androidx.compose.ui.res.painterResource
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -43,6 +40,7 @@ import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import coil3.request.crossfade
+import com.ixeken.nierika.core.designsystem.icon.NierikaIcons
 import com.ixeken.nierika.core.designsystem.R
 import com.ixeken.nierika.core.designsystem.component.IconButtonWithAnimatedShape
 import com.ixeken.nierika.core.designsystem.util.getGridItemShape
@@ -92,7 +90,7 @@ fun CoverPhotoSelectionSheet(
                     contentColor = MaterialTheme.colorScheme.onSurface
                 ) {
                     Icon(
-                        imageVector = Icons.Filled.Close,
+                        painter = painterResource(NierikaIcons.Close),
                         contentDescription = stringResource(R.string.action_cancel),
                         modifier = Modifier.size(22.dp)
                     )
@@ -133,7 +131,7 @@ fun CoverPhotoSelectionSheet(
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
-                            imageVector = Icons.Filled.AutoAwesome,
+                            painter = painterResource(NierikaIcons.WandStars),
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.size(20.dp)
@@ -235,7 +233,7 @@ fun CoverPhotoSelectionSheet(
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Icon(
-                                        imageVector = Icons.Filled.Check,
+                                        painter = painterResource(NierikaIcons.Check),
                                         contentDescription = null,
                                         tint = MaterialTheme.colorScheme.onPrimary,
                                         modifier = Modifier.size(16.dp)

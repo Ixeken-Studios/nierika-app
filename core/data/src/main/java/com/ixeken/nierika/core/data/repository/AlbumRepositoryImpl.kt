@@ -60,7 +60,8 @@ class AlbumRepositoryImpl @Inject constructor(
                     coverUri = resolvedCover,
                     itemCount = validItems.size,
                     createdAtMillis = item.createdAtMillis,
-                    tags = tags
+                    tags = tags,
+                    sortOrder = item.sortOrder
                 )
             }
         }.flowOn(Dispatchers.IO)
@@ -93,7 +94,8 @@ class AlbumRepositoryImpl @Inject constructor(
                     coverUri = resolvedCover,
                     itemCount = validIds.size,
                     createdAtMillis = it.createdAtMillis,
-                    tags = tags
+                    tags = tags,
+                    sortOrder = it.sortOrder
                 )
             }
         }.flowOn(Dispatchers.IO)
@@ -144,11 +146,13 @@ class AlbumRepositoryImpl @Inject constructor(
         coverUri: String?,
         tags: List<String>
     ): Long {
+        val nextTopSortOrder = (albumDao.getMinSortOrder() ?: 0) - 1
         val entity = AlbumEntity(
             name = name,
             description = description,
             coverUri = coverUri,
-            createdAtMillis = System.currentTimeMillis()
+            createdAtMillis = System.currentTimeMillis(),
+            sortOrder = nextTopSortOrder
         )
         val albumId = albumDao.insertAlbum(entity)
         if (tags.isNotEmpty()) {
@@ -186,6 +190,11 @@ class AlbumRepositoryImpl @Inject constructor(
     override suspend fun deleteAlbum(albumId: Long) {
         albumDao.deleteAlbum(albumId)
         albumDao.clearTagsForAlbum(albumId)
+    }
+
+    override suspend fun updateAlbumsOrder(orderedIds: List<Long>) {
+        if (orderedIds.isEmpty()) return
+        albumDao.updateAlbumsSortOrder(orderedIds)
     }
 
     override suspend fun addMediaToAlbum(albumId: Long, mediaId: Long): Boolean {

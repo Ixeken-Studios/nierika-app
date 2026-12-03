@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -65,6 +66,8 @@ fun NierikaLinearWavyProgressIndicator(
         label = "wavyPhaseOffset"
     )
 
+    val wavePath = remember { Path() }
+
     Canvas(
         modifier = modifier
             .fillMaxWidth()
@@ -91,7 +94,7 @@ fun NierikaLinearWavyProgressIndicator(
 
         // 2. Porción activa ondulada (Curva senoidal suave)
         if (activeWidth > 0f) {
-            val wavePath = Path()
+            wavePath.rewind()
             val stepPx = 2f
             var x = 0f
             var isFirstPoint = true

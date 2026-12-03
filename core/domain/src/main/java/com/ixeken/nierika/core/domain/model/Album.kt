@@ -13,5 +13,6 @@ data class Album(
     val coverUri: String? = null,
     val itemCount: Int = 0,
     val createdAtMillis: Long = System.currentTimeMillis(),
-    val tags: List<String> = emptyList()
+    val tags: List<String> = emptyList(),
+    val sortOrder: Int = 0
 )

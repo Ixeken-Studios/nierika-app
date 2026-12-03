@@ -29,7 +29,7 @@ object DatabaseModule {
             context,
             NierikaDatabase::class.java,
             "nierika_database"
-        ).addMigrations(NierikaDatabase.MIGRATION_5_6)
+        ).addMigrations(NierikaDatabase.MIGRATION_5_6, NierikaDatabase.MIGRATION_6_7)
         .fallbackToDestructiveMigration(dropAllTables = true)
         .build()
     }

@@ -17,10 +17,10 @@
 -keep @androidx.room.Dao interface * { *; }
 -keep @androidx.room.Entity class * { *; }
 
-# 4. Reconocimiento de Texto ML Kit (Google Play Services)
--keep class com.google.mlkit.** { *; }
--keep class com.google.android.gms.vision.** { *; }
--dontwarn com.google.mlkit.**
+# 4. Reconocimiento de Texto ML Kit (R8 Full Mode requiere conservar <init>() en ComponentRegistrar de firebase-components 16.1.0)
+-keep class * implements com.google.firebase.components.ComponentRegistrar {
+    public <init>();
+}
 -keep class * implements com.google.mlkit.vision.text.TextRecognizerOptionsInterface { *; }
 
 # 5. Manipulación de Metadatos EXIF

@@ -27,7 +27,7 @@ import com.ixeken.nierika.core.database.entity.VaultMediaEntity
         MediaTagEntity::class,
         VaultMediaEntity::class
     ],
-    version = 6,
+    version = 7,
     exportSchema = false
 )
 abstract class NierikaDatabase : RoomDatabase() {
@@ -40,6 +40,25 @@ abstract class NierikaDatabase : RoomDatabase() {
         val MIGRATION_5_6 = object : Migration(5, 6) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL("ALTER TABLE album_media_cross_ref ADD COLUMN addedAtMillis INTEGER NOT NULL DEFAULT 0")
+            }
+        }
+
+        /**
+         * Agrega soporte de orden manual persistente a la tabla albums inicializando los registros
+         * existentes segun su orden cronologico descendente para preservar la disposicion actual del usuario.
+         */
+        val MIGRATION_6_7 = object : Migration(6, 7) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE albums ADD COLUMN sortOrder INTEGER NOT NULL DEFAULT 0")
+                db.execSQL(
+                    """
+                    UPDATE albums SET sortOrder = (
+                        SELECT COUNT(*) FROM albums AS other
+                        WHERE other.createdAtMillis > albums.createdAtMillis
+                           OR (other.createdAtMillis = albums.createdAtMillis AND other.id < albums.id)
+                    )
+                    """.trimIndent()
+                )
             }
         }
     }

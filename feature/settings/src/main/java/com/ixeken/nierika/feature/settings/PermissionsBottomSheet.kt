@@ -14,17 +14,16 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.PhotoLibrary
+import androidx.compose.ui.res.painterResource
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import com.ixeken.nierika.core.designsystem.icon.NierikaIcons
 import com.ixeken.nierika.core.designsystem.component.FilledTonalButtonWithAnimatedShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -44,6 +43,8 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.ixeken.nierika.core.designsystem.R
+import com.ixeken.nierika.core.designsystem.component.NierikaModalBottomSheet
+import com.ixeken.nierika.core.designsystem.theme.tokens.tokens
 
 /**
  * Bottom Sheet para la gestión transparente de permisos de la galería en Nierika.
@@ -57,11 +58,10 @@ fun PermissionsBottomSheet(
     onRequestPermissions: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    if (!isVisible) return
-
-    val sheetState = rememberModalBottomSheetState()
+    val sheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden)
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
+    val tokens = MaterialTheme.tokens
 
     var isMediaPermissionGranted by remember { mutableStateOf(false) }
 
@@ -87,41 +87,42 @@ fun PermissionsBottomSheet(
         }
     }
 
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
+    NierikaModalBottomSheet(
+        isVisible = isVisible,
+        onDismiss = onDismiss,
         sheetState = sheetState,
-        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+        dragHandle = null,
         modifier = modifier
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 24.dp)
-                .padding(bottom = 32.dp)
+                .padding(horizontal = tokens.screen.horizontalMargin)
+                .padding(bottom = tokens.screen.sectionGap)
         ) {
             Text(
                 text = stringResource(R.string.permissions_bs_title),
-                color = MaterialTheme.colorScheme.onBackground,
-                fontSize = 24.sp,
+                color = tokens.colors.onBackground,
+                style = tokens.typography.headline,
                 fontWeight = FontWeight.Bold
             )
 
-            Spacer(modifier = Modifier.height(4.dp))
+            Spacer(modifier = Modifier.height(tokens.spacing.inlineGap))
 
             Text(
                 text = stringResource(R.string.permissions_bs_subtitle),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                fontSize = 14.sp
+                color = tokens.colors.onSurfaceVariant,
+                style = tokens.typography.body
             )
 
-            Spacer(modifier = Modifier.height(20.dp))
+            Spacer(modifier = Modifier.height(tokens.spacing.mediumGap + tokens.spacing.elementGap))
 
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(20.dp))
-                    .background(MaterialTheme.colorScheme.surfaceContainerHighest)
-                    .padding(20.dp)
+                    .clip(tokens.shapes.large)
+                    .background(tokens.colors.surfaceContainerHighest)
+                    .padding(tokens.spacing.screenPadding)
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -130,53 +131,53 @@ fun PermissionsBottomSheet(
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(16.dp),
+                        horizontalArrangement = Arrangement.spacedBy(tokens.spacing.screenPadding),
                         modifier = Modifier.weight(1f)
                     ) {
                         Icon(
-                            imageVector = Icons.Filled.PhotoLibrary,
+                            painter = painterResource(NierikaIcons.PhotoLibrary),
                             contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(28.dp)
+                            tint = tokens.colors.primary,
+                            modifier = Modifier.size(tokens.spacing.sectionGap)
                         )
                         Text(
                             text = stringResource(R.string.permissions_photos_and_videos),
-                            color = MaterialTheme.colorScheme.onSurface,
-                            fontSize = 17.sp,
+                            color = tokens.colors.onSurface,
+                            style = tokens.typography.title,
                             fontWeight = FontWeight.Bold
                         )
                     }
 
                     if (isMediaPermissionGranted) {
                         Icon(
-                            imageVector = Icons.Filled.CheckCircle,
+                            painter = painterResource(NierikaIcons.CheckCircle),
                             contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(28.dp)
+                            tint = tokens.colors.primary,
+                            modifier = Modifier.size(tokens.spacing.sectionGap)
                         )
                     } else {
                         FilledTonalButtonWithAnimatedShape(
                             onClick = onRequestPermissions,
                             colors = ButtonDefaults.filledTonalButtonColors(
-                                containerColor = MaterialTheme.colorScheme.primary,
-                                contentColor = MaterialTheme.colorScheme.onPrimary
+                                containerColor = tokens.button.primaryFill,
+                                contentColor = tokens.button.onPrimary
                             )
                         ) {
                             Text(
                                 text = stringResource(R.string.action_grant),
+                                style = tokens.typography.body,
                                 fontWeight = FontWeight.Bold
                             )
                         }
                     }
                 }
 
-                Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(tokens.spacing.mediumGap))
 
                 Text(
                     text = stringResource(R.string.permissions_photos_desc),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    fontSize = 13.sp,
-                    lineHeight = 18.sp
+                    color = tokens.colors.onSurfaceVariant,
+                    style = tokens.typography.body
                 )
             }
         }

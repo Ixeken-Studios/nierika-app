@@ -10,15 +10,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Security
+import androidx.compose.ui.res.painterResource
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -27,7 +23,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.ixeken.nierika.core.designsystem.icon.NierikaIcons
 import com.ixeken.nierika.core.designsystem.R
+import com.ixeken.nierika.core.designsystem.component.NierikaModalBottomSheet
+import com.ixeken.nierika.core.designsystem.theme.tokens.tokens
 
 /**
  * Bottom Sheet de información de privacidad siguiendo el lenguaje de diseño M3 Expressive.
@@ -40,45 +39,43 @@ fun PrivacyInfoBottomSheet(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    if (!isVisible) return
+    val tokens = MaterialTheme.tokens
 
-    val sheetState = rememberModalBottomSheetState()
-
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+    NierikaModalBottomSheet(
+        isVisible = isVisible,
+        onDismiss = onDismiss,
+        dragHandle = null,
         modifier = modifier
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 24.dp)
-                .padding(bottom = 32.dp)
+                .padding(horizontal = tokens.screen.horizontalMargin)
+                .padding(bottom = tokens.screen.sectionGap)
         ) {
             Text(
                 text = stringResource(R.string.privacy_bs_title),
-                color = MaterialTheme.colorScheme.onBackground,
-                fontSize = 24.sp,
+                color = tokens.colors.onBackground,
+                style = tokens.typography.headline,
                 fontWeight = FontWeight.Bold
             )
 
-            Spacer(modifier = Modifier.height(4.dp))
+            Spacer(modifier = Modifier.height(tokens.spacing.inlineGap))
 
             Text(
                 text = stringResource(R.string.privacy_bs_subtitle),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                fontSize = 14.sp
+                color = tokens.colors.onSurfaceVariant,
+                style = tokens.typography.body
             )
 
-            Spacer(modifier = Modifier.height(20.dp))
+            Spacer(modifier = Modifier.height(tokens.spacing.mediumGap + tokens.spacing.elementGap))
 
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(20.dp))
-                    .background(MaterialTheme.colorScheme.surfaceContainerHighest)
-                    .padding(20.dp)
+                    .clip(tokens.shapes.large)
+                    .background(tokens.colors.surfaceContainerHighest)
+                    .padding(tokens.spacing.screenPadding)
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -87,38 +84,37 @@ fun PrivacyInfoBottomSheet(
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(14.dp),
+                        horizontalArrangement = Arrangement.spacedBy(tokens.spacing.mediumGap),
                         modifier = Modifier.weight(1f)
                     ) {
                         Icon(
-                            imageVector = Icons.Filled.Security,
+                            painter = painterResource(NierikaIcons.Security),
                             contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(28.dp)
+                            tint = tokens.colors.primary,
+                            modifier = Modifier.size(tokens.spacing.sectionGap)
                         )
                         Text(
                             text = stringResource(R.string.privacy_card_header),
-                            color = MaterialTheme.colorScheme.onSurface,
-                            fontSize = 17.sp,
+                            color = tokens.colors.onSurface,
+                            style = tokens.typography.title,
                             fontWeight = FontWeight.Bold
                         )
                     }
 
                     Icon(
-                        imageVector = Icons.Filled.CheckCircle,
+                        painter = painterResource(NierikaIcons.CheckCircle),
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(24.dp)
+                        tint = tokens.colors.primary,
+                        modifier = Modifier.size(tokens.spacing.sectionGap)
                     )
                 }
 
-                Spacer(modifier = Modifier.height(14.dp))
+                Spacer(modifier = Modifier.height(tokens.spacing.mediumGap))
 
                 Text(
                     text = stringResource(R.string.privacy_bs_body),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    fontSize = 13.sp,
-                    lineHeight = 19.sp
+                    color = tokens.colors.onSurfaceVariant,
+                    style = tokens.typography.body
                 )
             }
         }

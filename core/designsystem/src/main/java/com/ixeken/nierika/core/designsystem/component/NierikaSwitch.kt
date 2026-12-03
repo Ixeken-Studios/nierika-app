@@ -2,9 +2,6 @@ package com.ixeken.nierika.core.designsystem.component
 
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchColors
@@ -12,6 +9,8 @@ import androidx.compose.material3.SwitchDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
+import com.ixeken.nierika.core.designsystem.icon.NierikaIcons
 
 /**
  * Componente SwitchWithThumbIcon según la especificación Material 3 Expressive (M3 Compose).
@@ -25,7 +24,7 @@ fun SwitchWithThumbIcon(
     enabled: Boolean = true,
     thumbContent: (@Composable () -> Unit)? = {
         Icon(
-            imageVector = if (checked) Icons.Filled.Check else Icons.Filled.Close,
+            painter = painterResource(if (checked) NierikaIcons.Check else NierikaIcons.Close),
             contentDescription = null,
             modifier = Modifier.size(SwitchDefaults.IconSize)
         )

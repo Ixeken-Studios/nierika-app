@@ -3,26 +3,29 @@ Nierika is a modern alternative gallery app built with Jetpack Compose and Mater
 Key Features:
 
 • Material 3 Expressive & Large Screen Ready
-Adaptive UI designed for foldables, tablets, and wide screens. Fluid spatial motion, dynamic wallpaper-based tonal color schemes, 13 handcrafted color palettes, and 8 customizable local fonts (including Google Sans Flex, Outfit, DM Sans, and Nunito).
+Adaptive UI designed for foldables, tablets, and wide screens. Tripartite spatial motion (Expressive, Standard, Reduced), dynamic wallpaper-based colors, 13 color themes (including Graphite), 4 palette styles (Tonal Spot, Expressive, Fidelity, Monochrome), Pure Black OLED mode, 8 bundled local fonts, 4 navigation bar styles, and progressive frosted glass blur.
 
-• Custom Albums & Organization
-Create custom collections with personalized covers, detailed descriptions, custom tags, and precise chronological sorting. Manage media in batches with ease.
+• Flexible Grids, Drag-to-Select & Custom Albums
+Switch between 3x3, 4x4, 5x5, and Comfy grids with independent date grouping (Day, Week, Month, or Year) and continuous swipe-to-select gestures. Organize albums in list or multi-column views with custom covers, tags, descriptions, and sorting by Custom drag-and-drop order, Date, Item count, or Name.
+
+• Immersive Viewer, Offline OCR & Video Player
+Photos open from and return to their exact spot in the grid. Includes on-device OCR text recognition to copy, search, or share text from photos, plus a redesigned M3 Expressive video player with 3 slider styles (Squiggly, Wavy, Slim), precision scrubbing, playback speed control, and Picture-in-Picture.
 
 • ZIP Export & Import
 Seamlessly backup, export, or import entire photo albums in standard .ZIP archives directly on your device.
 
 • Photo & Video Editor
-- Canvas Expansion: Expand photo canvas to standard and custom aspect ratios with blurred or solid background fills.
+- Canvas Expansion & Pixel Frames: Expand aspect ratios with blurred or solid fills, or wrap photos in minimal Pixel and Pixel Fold device frames with transparent PNG export.
 - Fine Adjustments: Fine-tune brightness, contrast, saturation, highlights, shadows, and warmth.
-- Markup & Drawing: Freehand brush, pixelate (blur/censor tool), eraser, and rich text overlays.
-- Video Editing: Trim video clips, adjust audio levels, mute sound, and extract high-resolution frames as photos. Powered by AndroidX Media3.
+- Markup & Drawing: Freehand brush, pixelate (blur/censor tool), eraser, and styled text overlays.
+- Video Editing & GIF Export: Trim clips, adjust audio or speed, extract high-resolution frames, and export animated GIFs powered by AndroidX Media3.
 
 • Hidden Vault & App Disguise
-- Secure Vault: A private, isolated sandbox locked with PIN and biometric authentication to keep sensitive photos and videos hidden from all other apps.
-- Launcher Disguise: Change Nierika's launcher icon and app name on the fly to camouflage it as Nepo Calculator, Drafto Notes, Camera, or Library.
+- Secure Vault: A private, isolated space locked with PIN and biometric authentication to keep sensitive photos and videos hidden.
+- Launcher Disguise: Change Nierika's launcher icon and app name on the fly to camouflage it as Nepo Calculator, Drafto Notes, Camera, Library, Photos, or Gallery.
 
-• EXIF Details & Privacy Cleaner
-Inspect complete capture parameters (camera model, exposure, ISO, focal length, location altitude) and strip all metadata with a single tap before sharing.
+• EXIF Details, Date Editor & Privacy Cleaner
+Inspect capture parameters (camera, exposure, ISO, focal length, altitude), adjust capture date and time, and strip metadata in one tap before sharing.
 
 • 100% Local & Offline Privacy
 Zero tracking, zero analytics, and zero cloud uploads. Your memories stay strictly on your device.

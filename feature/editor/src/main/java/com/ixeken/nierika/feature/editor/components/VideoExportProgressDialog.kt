@@ -6,8 +6,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -17,57 +15,64 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import com.ixeken.nierika.core.designsystem.R
+import com.ixeken.nierika.core.designsystem.component.NierikaLinearWavyProgressIndicator
+import com.ixeken.nierika.core.designsystem.theme.tokens.tokens
+import com.ixeken.nierika.feature.editor.EditorExportKind
 
 /**
- * Diálogo modal M3 Expressive que muestra el progreso numérico y gráfico de recodificación de video.
+ * Dialogo modal M3 Expressive que muestra el progreso grafico ondulado y porcentual
+ * durante la exportacion de video MP4 o GIF animado con cancelacion real.
  */
 @Composable
 fun VideoExportProgressDialog(
     progress: Float,
+    exportKind: EditorExportKind,
     onCancel: () -> Unit
 ) {
+    val tokens = MaterialTheme.tokens
     val percentage = (progress * 100).toInt().coerceIn(0, 100)
+    val titleResId = when (exportKind) {
+        EditorExportKind.GIF -> R.string.editor_export_gif_title
+        EditorExportKind.VIDEO,
+        EditorExportKind.NONE -> R.string.video_export_title
+    }
 
     Dialog(onDismissRequest = { }) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(28.dp))
-                .background(MaterialTheme.colorScheme.surfaceContainerHighest)
-                .padding(24.dp),
+                .clip(tokens.shapes.large)
+                .background(tokens.colors.surfaceContainerHigh)
+                .padding(tokens.spacing.sectionGap),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text(
-                text = stringResource(R.string.video_export_title),
-                style = MaterialTheme.typography.titleMedium,
+                text = stringResource(titleResId),
+                style = tokens.typography.title,
                 fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface
+                color = tokens.colors.onSurface
             )
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(tokens.spacing.screenPadding))
 
-            LinearProgressIndicator(
-                progress = { progress.coerceIn(0f, 1f) },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(8.dp)
-                    .clip(RoundedCornerShape(4.dp)),
-                color = MaterialTheme.colorScheme.primary,
-                trackColor = MaterialTheme.colorScheme.surfaceContainerHigh
+            NierikaLinearWavyProgressIndicator(
+                progress = progress.coerceIn(0f, 1f),
+                color = tokens.colors.primary,
+                trackColor = tokens.colors.surfaceContainerHighest,
+                modifier = Modifier.fillMaxWidth()
             )
 
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(tokens.spacing.mediumGap))
 
             Text(
                 text = stringResource(R.string.video_export_progress, percentage),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                style = tokens.typography.body.copy(fontFeatureSettings = "tnum"),
+                color = tokens.colors.onSurfaceVariant
             )
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(tokens.spacing.screenPadding))
 
             TextButton(
                 onClick = onCancel,
@@ -75,7 +80,8 @@ fun VideoExportProgressDialog(
             ) {
                 Text(
                     text = stringResource(R.string.video_export_cancel),
-                    color = MaterialTheme.colorScheme.error
+                    style = tokens.typography.label,
+                    color = tokens.colors.error
                 )
             }
         }

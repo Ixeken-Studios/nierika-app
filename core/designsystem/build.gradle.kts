@@ -5,7 +5,11 @@ plugins {
 
 android {
     namespace = "com.ixeken.nierika.core.designsystem"
-    compileSdk = 37
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 2
+        }
+    }
 
     defaultConfig {
         minSdk = 34
@@ -32,10 +36,13 @@ dependencies {
     implementation(libs.androidx.compose.ui.graphics)
     implementation(libs.androidx.compose.ui.tooling.preview)
     implementation(libs.androidx.compose.material3)
-    implementation(libs.androidx.compose.material.icons.extended)
     implementation(libs.androidx.compose.ui.text.google.fonts)
     implementation(libs.coil.compose)
     implementation(libs.androidx.core.ktx)
-    implementation(libs.androidx.activity.compose)
+    api(libs.androidx.activity.compose)
     implementation(libs.androidx.biometric)
+    api(libs.haze)
+    api(libs.haze.blur)
+    api(libs.haze.glass)
+    testImplementation(libs.junit)
 }

@@ -1,268 +1,303 @@
 package com.ixeken.nierika.feature.settings
 
-import androidx.activity.compose.BackHandler
+import com.ixeken.nierika.core.designsystem.icon.NierikaIcons
+import com.ixeken.nierika.core.designsystem.util.predictiveBackSlide
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.AddToPhotos
-import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.DarkMode
-import androidx.compose.material.icons.filled.FontDownload
-import androidx.compose.material.icons.filled.TextDecrease
-import androidx.compose.material.icons.filled.TextIncrease
-import androidx.compose.material.icons.filled.Palette
-import com.ixeken.nierika.feature.settings.util.getTitleRes
-import com.ixeken.nierika.feature.settings.util.getLabelRes
+import com.ixeken.nierika.feature.settings.components.SettingsCollapsibleScaffold
+import com.ixeken.nierika.feature.settings.components.SettingsSegmentedHeader
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.ListItem
-import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
-import com.ixeken.nierika.core.designsystem.component.IconButtonWithAnimatedShape
+import com.ixeken.nierika.core.designsystem.component.NierikaConnectedButtonGroup
+import com.ixeken.nierika.core.designsystem.component.NierikaSegmentedCustomItem
+import com.ixeken.nierika.core.designsystem.component.NierikaSegmentedGroup
+import com.ixeken.nierika.core.designsystem.component.NierikaSegmentedNavigationItem
+import com.ixeken.nierika.core.designsystem.component.NierikaSegmentedSection
+import com.ixeken.nierika.core.designsystem.component.NierikaSegmentedShapes
+import com.ixeken.nierika.core.designsystem.component.NierikaSegmentedSwitchItem
 import com.ixeken.nierika.core.designsystem.component.SliderWithTrackIcons
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ixeken.nierika.core.designsystem.R
-import com.ixeken.nierika.core.designsystem.component.SwitchWithThumbIcon
 import com.ixeken.nierika.core.designsystem.theme.ColorSchemeStyle
+import com.ixeken.nierika.core.designsystem.theme.PaletteStyle
+import com.ixeken.nierika.core.designsystem.theme.nierikaMotionScheme
+import com.ixeken.nierika.core.designsystem.theme.resolveDarkTheme
+import com.ixeken.nierika.core.designsystem.theme.tokens.tokens
+import com.ixeken.nierika.core.domain.model.ThemeMode
 
 /**
- * Pantalla de Ajustes de Apariencia (AppearanceScreen).
- * Permite ajustar Theming, Font style (con slider de 5 pasos), y Layout and navigation.
+ * Pantalla de Ajustes de Tema y Tipografía (AppearanceScreen).
+ * Concentra exclusivamente temas cromáticos, estilo de paleta, modo oscuro, negro puro y tipografía.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AppearanceScreen(
     viewModel: SettingsViewModel,
     onBackClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    sessionKey: Int = 0,
+    enabled: Boolean = true
 ) {
-    BackHandler(onBack = onBackClick)
-
-    val uiState by viewModel.uiState.collectAsState()
-    val userPreferences by viewModel.userPreferences.collectAsState()
+    val userPreferences by viewModel.userPreferences.collectAsStateWithLifecycle()
+    val tokens = MaterialTheme.tokens
 
     var isThemeBsVisible by remember { mutableStateOf(false) }
+    var isPaletteStyleBsVisible by remember { mutableStateOf(false) }
     var isFontBsVisible by remember { mutableStateOf(false) }
-    var fontScaleStep by remember { mutableStateOf(2f) }
-    var floatingTabBarEnabled by remember { mutableStateOf(true) }
 
-    val fontScaleLabels = listOf("Very small", "Small", "Default", "Large", "Very large")
+    val fontScaleSteps = remember { listOf(0.85f, 0.92f, 1.0f, 1.08f, 1.16f) }
+    val themeModes = remember { listOf(ThemeMode.SYSTEM, ThemeMode.LIGHT, ThemeMode.DARK) }
+    val effectiveDarkTheme = resolveDarkTheme(userPreferences.themeMode.toExplicitDarkThemeOrNull())
+    val screenKey = remember(sessionKey) { "appearance_screen_$sessionKey" }
 
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
+            .predictiveBackSlide(
+                enabled = enabled,
+                onBack = onBackClick
+            )
+            .background(tokens.screen.scaffoldSurface)
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .statusBarsPadding()
-        ) {
-            // Header TopBar
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(16.dp)
-            ) {
-                IconButtonWithAnimatedShape(
-                    onClick = onBackClick,
-                    buttonSize = 44.dp
-                ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = stringResource(R.string.action_back),
-                        tint = MaterialTheme.colorScheme.onBackground
-                    )
-                }
-
-                Text(
-                    text = stringResource(R.string.settings_appearance_title),
-                    color = MaterialTheme.colorScheme.onBackground,
-                    style = MaterialTheme.typography.headlineMedium,
-                    fontWeight = FontWeight.Bold
-                )
-            }
-
+        SettingsCollapsibleScaffold(
+            title = stringResource(R.string.settings_appearance_title),
+            onBackClick = onBackClick
+        ) { innerPadding ->
             Column(
                 modifier = Modifier
                     .fillMaxSize()
+                    .padding(top = innerPadding.calculateTopPadding())
                     .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 16.dp)
-                    .padding(bottom = 24.dp),
-                verticalArrangement = Arrangement.spacedBy(20.dp)
+                    .padding(horizontal = tokens.screen.horizontalMargin)
+                    .padding(
+                        top = tokens.spacing.elementGap,
+                        bottom = tokens.screen.sectionGap + innerPadding.calculateBottomPadding()
+                    ),
+                verticalArrangement = Arrangement.spacedBy(tokens.screen.sectionGap)
             ) {
-                // Section 1: Theming
-                AppearanceSection(title = stringResource(R.string.appearance_section_theming)) {
-                    AppearanceSwitchItem(
-                        icon = Icons.Filled.DarkMode,
-                        title = stringResource(R.string.appearance_dark_theme_title),
-                        subtitle = stringResource(R.string.appearance_dark_theme_subtitle),
-                        checked = userPreferences.isDarkTheme,
-                        onCheckedChange = { viewModel.updateIsDarkTheme(it) }
-                    )
-                    androidx.compose.material3.HorizontalDivider(
-                        modifier = Modifier.padding(horizontal = 16.dp),
-                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f)
-                    )
-                    AppearanceNavigationItem(
-                        icon = Icons.Filled.Palette,
-                        title = stringResource(R.string.appearance_theme_selection_title),
-                        subtitle = stringResource(R.string.appearance_theme_selection_subtitle),
-                        onClick = { isThemeBsVisible = true }
-                    )
-                    androidx.compose.material3.HorizontalDivider(
-                        modifier = Modifier.padding(horizontal = 16.dp),
-                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f)
-                    )
-                    AppearanceSwitchItem(
-                        icon = Icons.Filled.AutoAwesome,
-                        title = stringResource(R.string.appearance_dynamic_color_title),
-                        subtitle = stringResource(R.string.appearance_dynamic_color_subtitle),
-                        checked = userPreferences.useDynamicColor,
-                        onCheckedChange = { viewModel.updateUseDynamicColor(it) }
-                    )
-                }
+                val currentPaletteStyle = PaletteStyle.fromId(userPreferences.paletteStyle)
+                val isMonochromePalette = currentPaletteStyle == PaletteStyle.MONOCHROME
+                val supportsPureBlack = currentPaletteStyle == PaletteStyle.FIDELITY || isMonochromePalette
+                val themingCount = if (supportsPureBlack) 4 else 3
+                val motionScheme = MaterialTheme.nierikaMotionScheme
 
-                // Section 2: Font style
-                AppearanceSection(title = stringResource(R.string.appearance_section_font_style)) {
-                    AppearanceNavigationItem(
-                        icon = Icons.Filled.FontDownload,
-                        title = stringResource(R.string.appearance_font_selection_title),
-                        subtitle = userPreferences.selectedFontFamily,
-                        onClick = { isFontBsVisible = true }
-                    )
-                    androidx.compose.material3.HorizontalDivider(
-                        modifier = Modifier.padding(horizontal = 16.dp),
-                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f)
-                    )
-
-                    // Font size item with 5-step slider
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 14.dp)
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(16.dp)
+                // Sección 1: Temas y colores
+                NierikaSegmentedSection(title = stringResource(R.string.appearance_section_theming)) {
+                    NierikaSegmentedGroup {
+                        NierikaSegmentedCustomItem(
+                            shape = NierikaSegmentedShapes.forIndex(index = 0, count = themingCount),
+                            cascadeIndex = 0,
+                            cascadeKey = screenKey
                         ) {
-                            Icon(
-                                imageVector = Icons.Filled.TextIncrease,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(26.dp)
-                            )
-                            Column {
-                                Text(
-                                    text = stringResource(R.string.appearance_font_size_title),
-                                    color = MaterialTheme.colorScheme.onSurface,
-                                    style = MaterialTheme.typography.titleMedium,
-                                    fontWeight = FontWeight.Bold
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = tokens.spacing.screenPadding, vertical = tokens.spacing.mediumGap)
+                            ) {
+                                SettingsSegmentedHeader(
+                                    icon = NierikaIcons.Brightness6,
+                                    title = stringResource(R.string.appearance_theme_mode_title),
+                                    subtitle = stringResource(R.string.appearance_theme_mode_subtitle)
                                 )
-                                Spacer(modifier = Modifier.height(2.dp))
-                                Text(
-                                    text = stringResource(R.string.appearance_font_size_subtitle),
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    style = MaterialTheme.typography.bodyMedium
+
+                                Spacer(modifier = Modifier.height(tokens.spacing.mediumGap))
+
+                                val systemLabel = stringResource(R.string.theme_mode_system)
+                                val lightLabel = stringResource(R.string.theme_mode_light)
+                                val darkLabel = stringResource(R.string.theme_mode_dark)
+
+                                NierikaConnectedButtonGroup(
+                                    items = themeModes,
+                                    selectedItem = userPreferences.themeMode,
+                                    onItemSelected = viewModel::updateThemeMode,
+                                    labelProvider = { mode ->
+                                        when (mode) {
+                                            ThemeMode.SYSTEM -> systemLabel
+                                            ThemeMode.LIGHT -> lightLabel
+                                            ThemeMode.DARK -> darkLabel
+                                        }
+                                    },
+                                    iconProvider = { mode ->
+                                        when (mode) {
+                                            ThemeMode.SYSTEM -> NierikaIcons.Smartphone
+                                            ThemeMode.LIGHT -> NierikaIcons.Flare
+                                            ThemeMode.DARK -> NierikaIcons.DarkMode
+                                        }
+                                    },
+                                    isLarge = true
                                 )
                             }
                         }
-
-                        Spacer(modifier = Modifier.height(14.dp))
-
-                        val fontScaleSteps = listOf(0.85f, 0.92f, 1.0f, 1.08f, 1.16f)
-                        val currentStep = fontScaleSteps.indexOfFirst { kotlin.math.abs(it - userPreferences.fontScaleMultiplier) < 0.02f }.let { if (it != -1) it.toFloat() else 2f }
-
-                        SliderWithTrackIcons(
-                            value = currentStep,
-                            onValueChange = { step ->
-                                val targetScale = fontScaleSteps[step.toInt().coerceIn(0, 4)]
-                                viewModel.updateFontScaleMultiplier(targetScale)
+                        NierikaSegmentedNavigationItem(
+                            icon = NierikaIcons.FormatPaint,
+                            title = stringResource(R.string.appearance_theme_selection_title),
+                            subtitle = if (isMonochromePalette) {
+                                stringResource(R.string.appearance_theme_selection_disabled_monochrome)
+                            } else {
+                                stringResource(ColorSchemeStyle.fromId(userPreferences.selectedThemeId).titleRes)
                             },
-                            valueRange = 0f..4f,
-                            steps = 3,
-                            startIcon = Icons.Filled.TextDecrease,
-                            endIcon = Icons.Filled.TextIncrease,
-                            colors = SliderDefaults.colors(
-                                thumbColor = MaterialTheme.colorScheme.primary,
-                                activeTrackColor = MaterialTheme.colorScheme.primary,
-                                inactiveTrackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                                activeTickColor = MaterialTheme.colorScheme.onPrimary,
-                                inactiveTickColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
-                            ),
-                            modifier = Modifier.fillMaxWidth()
+                            shape = NierikaSegmentedShapes.forIndex(index = 1, count = themingCount),
+                            cascadeIndex = 1,
+                            cascadeKey = screenKey,
+                            enabled = !isMonochromePalette,
+                            onClick = { isThemeBsVisible = true }
                         )
-
-                        Text(
-                            text = fontScaleLabels.getOrElse(currentStep.toInt()) { "Default" },
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.Bold,
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(top = 4.dp)
+                        NierikaSegmentedNavigationItem(
+                            icon = NierikaIcons.ColorLens,
+                            title = stringResource(R.string.appearance_palette_style_title),
+                            subtitle = stringResource(currentPaletteStyle.titleRes),
+                            shape = NierikaSegmentedShapes.forIndex(index = 2, count = themingCount),
+                            cascadeIndex = 2,
+                            cascadeKey = screenKey,
+                            onClick = { isPaletteStyleBsVisible = true }
                         )
+                        AnimatedVisibility(
+                            visible = supportsPureBlack,
+                            enter = expandVertically(animationSpec = motionScheme.fastSpatialSpec()),
+                            exit = shrinkVertically(animationSpec = motionScheme.fastSpatialSpec()),
+                            modifier = Modifier.clipToBounds()
+                        ) {
+                            NierikaSegmentedSwitchItem(
+                                icon = NierikaIcons.Contrast,
+                                title = stringResource(R.string.appearance_pure_black_title),
+                                subtitle = stringResource(R.string.appearance_pure_black_subtitle),
+                                checked = userPreferences.isPureBlack,
+                                shape = NierikaSegmentedShapes.forIndex(index = 3, count = 4),
+                                cascadeIndex = 3,
+                                cascadeKey = screenKey,
+                                onCheckedChange = { viewModel.updatePureBlack(it) }
+                            )
+                        }
                     }
                 }
 
-                // Section 3: App Identity (Icon and Label)
-                val currentAlias = userPreferences.appLauncherAlias
-                AppearanceSection(title = stringResource(R.string.settings_app_identity_header)) {
-                    AppearanceNavigationItem(
-                        icon = Icons.Filled.AddToPhotos,
-                        title = stringResource(R.string.app_icon_bs_title),
-                        subtitle = "${stringResource(currentAlias.iconStyle.getTitleRes())} • ${stringResource(currentAlias.labelOption.getLabelRes())}",
-                        onClick = { viewModel.onShowAppIconBottomSheet(true) }
-                    )
+                // Sección 2: Tipografía
+                NierikaSegmentedSection(title = stringResource(R.string.appearance_section_font_style)) {
+                    NierikaSegmentedGroup {
+                        NierikaSegmentedNavigationItem(
+                            icon = NierikaIcons.MatchCase,
+                            title = stringResource(R.string.appearance_font_selection_title),
+                            subtitle = userPreferences.selectedFontFamily,
+                            shape = NierikaSegmentedShapes.forIndex(index = 0, count = 2),
+                            cascadeIndex = themingCount,
+                            cascadeKey = screenKey,
+                            onClick = { isFontBsVisible = true }
+                        )
+
+                        NierikaSegmentedCustomItem(
+                            shape = NierikaSegmentedShapes.forIndex(index = 1, count = 2),
+                            cascadeIndex = themingCount + 1,
+                            cascadeKey = screenKey
+                        ) {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = tokens.spacing.screenPadding, vertical = tokens.spacing.mediumGap)
+                            ) {
+                                SettingsSegmentedHeader(
+                                    icon = NierikaIcons.TextIncrease,
+                                    title = stringResource(R.string.appearance_font_size_title),
+                                    subtitle = stringResource(R.string.appearance_font_size_subtitle)
+                                )
+
+                                Spacer(modifier = Modifier.height(tokens.spacing.mediumGap))
+
+                                val currentStep = remember(userPreferences.fontScaleMultiplier) {
+                                    fontScaleSteps.indexOfFirst {
+                                        kotlin.math.abs(it - userPreferences.fontScaleMultiplier) < 0.02f
+                                    }.let { if (it != -1) it.toFloat() else 2f }
+                                }
+
+                                SliderWithTrackIcons(
+                                    value = currentStep,
+                                    onValueChange = { step ->
+                                        val targetScale = fontScaleSteps[step.toInt().coerceIn(0, 4)]
+                                        viewModel.updateFontScaleMultiplier(targetScale)
+                                    },
+                                    valueRange = 0f..4f,
+                                    steps = 3,
+                                    startIcon = NierikaIcons.TextDecrease,
+                                    endIcon = NierikaIcons.TextIncrease,
+                                    colors = SliderDefaults.colors(
+                                        thumbColor = tokens.colors.primary,
+                                        activeTrackColor = tokens.colors.primary,
+                                        inactiveTrackColor = tokens.colors.surfaceContainerHighest,
+                                        activeTickColor = tokens.colors.onPrimary,
+                                        inactiveTickColor = tokens.colors.onSurfaceVariant.copy(alpha = 0.5f)
+                                    ),
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+
+                                val scaleLabelRes = when (currentStep.toInt()) {
+                                    0 -> R.string.font_scale_very_small
+                                    1 -> R.string.font_scale_small
+                                    2 -> R.string.font_scale_default
+                                    3 -> R.string.font_scale_large
+                                    else -> R.string.font_scale_very_large
+                                }
+
+                                Text(
+                                    text = stringResource(scaleLabelRes),
+                                    color = tokens.colors.onSurfaceVariant,
+                                    style = tokens.typography.label,
+                                    fontWeight = FontWeight.Bold,
+                                    textAlign = TextAlign.Center,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(top = tokens.spacing.inlineGap)
+                                )
+                            }
+                        }
+                    }
                 }
             }
         }
 
-        // Bottom Sheets
+        PaletteStyleBottomSheet(
+            isVisible = isPaletteStyleBsVisible,
+            selectedStyle = PaletteStyle.fromId(userPreferences.paletteStyle),
+            currentThemeStyle = ColorSchemeStyle.fromId(userPreferences.selectedThemeId),
+            isDarkTheme = effectiveDarkTheme,
+            isPureBlack = userPreferences.isPureBlack,
+            useDynamicColor = userPreferences.useDynamicColor,
+            onStyleSelect = { style ->
+                viewModel.updatePaletteStyle(style)
+            },
+            onDismiss = { isPaletteStyleBsVisible = false }
+        )
+
         ThemeSelectionBottomSheet(
             isVisible = isThemeBsVisible,
             selectedStyle = ColorSchemeStyle.fromId(userPreferences.selectedThemeId),
-            isDarkTheme = userPreferences.isDarkTheme,
+            isDarkTheme = effectiveDarkTheme,
+            paletteStyle = PaletteStyle.fromId(userPreferences.paletteStyle),
+            isPureBlack = userPreferences.isPureBlack,
             onStyleSelect = { style ->
                 viewModel.updateSelectedThemeId(style.id)
-                isThemeBsVisible = false
             },
             onDismiss = { isThemeBsVisible = false }
         )
@@ -277,127 +312,4 @@ fun AppearanceScreen(
             onDismiss = { isFontBsVisible = false }
         )
     }
-}
-
-@Composable
-private fun AppearanceSection(
-    title: String,
-    content: @Composable () -> Unit
-) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(
-            text = title,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold,
-            modifier = Modifier.padding(start = 4.dp)
-        )
-
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(20.dp))
-                .background(MaterialTheme.colorScheme.surfaceContainer)
-                .padding(vertical = 4.dp)
-        ) {
-            content()
-        }
-    }
-}
-
-@Composable
-private fun AppearanceNavigationItem(
-    icon: ImageVector,
-    title: String,
-    subtitle: String?,
-    onClick: () -> Unit
-) {
-    ListItem(
-        headlineContent = {
-            Text(
-                text = title,
-                color = MaterialTheme.colorScheme.onSurface,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold
-            )
-        },
-        supportingContent = if (!subtitle.isNullOrEmpty()) {
-            {
-                Text(
-                    text = subtitle,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    style = MaterialTheme.typography.bodyMedium
-                )
-            }
-        } else null,
-        leadingContent = {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(26.dp)
-            )
-        },
-        trailingContent = {
-            Icon(
-                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(24.dp)
-            )
-        },
-        colors = ListItemDefaults.colors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainer
-        ),
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-    )
-}
-
-@Composable
-private fun AppearanceSwitchItem(
-    icon: ImageVector,
-    title: String,
-    subtitle: String,
-    checked: Boolean,
-    onCheckedChange: (Boolean) -> Unit
-) {
-    ListItem(
-        headlineContent = {
-            Text(
-                text = title,
-                color = MaterialTheme.colorScheme.onSurface,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold
-            )
-        },
-        supportingContent = {
-            Text(
-                text = subtitle,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                style = MaterialTheme.typography.bodyMedium
-            )
-        },
-        leadingContent = {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(26.dp)
-            )
-        },
-        trailingContent = {
-            SwitchWithThumbIcon(
-                checked = checked,
-                onCheckedChange = onCheckedChange
-            )
-        },
-        colors = ListItemDefaults.colors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainer
-        ),
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable { onCheckedChange(!checked) }
-    )
 }

@@ -5,10 +5,23 @@ import android.content.Context
 import android.os.LocaleList
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.ixeken.nierika.core.designsystem.theme.MotionStyle
+import com.ixeken.nierika.core.designsystem.theme.PaletteStyle
 import com.ixeken.nierika.core.domain.model.AlbumButtonsLocation
+import com.ixeken.nierika.core.domain.model.HazeEffectMode
+import com.ixeken.nierika.core.domain.model.HazeGlassStylePreference
+import com.ixeken.nierika.core.domain.model.HazePerformanceProfile
+import com.ixeken.nierika.core.domain.model.MediaBadgeDisplay
+import com.ixeken.nierika.core.domain.model.NavigationBarStyle
+import com.ixeken.nierika.core.domain.model.PlayerSliderStyle
+import com.ixeken.nierika.core.domain.model.ProgressiveGradientMode
+import com.ixeken.nierika.core.domain.model.ThemeMode
+import com.ixeken.nierika.core.domain.model.UpdateResult
+import com.ixeken.nierika.core.domain.repository.AppUpdateChecker
 import com.ixeken.nierika.core.domain.repository.UserPreferences
 import com.ixeken.nierika.core.domain.repository.UserPreferencesRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -19,15 +32,20 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 /**
- * ViewModel encargado de administrar el estado de preferencias en SettingsScreen y AppearanceScreen.
+ * ViewModel encargado de administrar el estado de preferencias en las pantallas de ajustes.
  */
 @HiltViewModel
 class SettingsViewModel @Inject constructor(
-    private val userPreferencesRepository: UserPreferencesRepository
+    private val userPreferencesRepository: UserPreferencesRepository,
+    private val appUpdateChecker: AppUpdateChecker
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(SettingsUiState())
     val uiState: StateFlow<SettingsUiState> = _uiState.asStateFlow()
+
+    val availableUpdate: StateFlow<UpdateResult.NewVersion?> = appUpdateChecker.availableUpdate
+
+    private var manualUpdateCheckJob: Job? = null
 
     val userPreferences: StateFlow<UserPreferences> = userPreferencesRepository.userPreferences.stateIn(
         scope = viewModelScope,
@@ -69,6 +87,42 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
+    fun updateNavigationBarStyle(style: NavigationBarStyle) {
+        viewModelScope.launch {
+            userPreferencesRepository.setNavigationBarStyle(style)
+        }
+    }
+
+    fun updateProgressiveGradientMode(mode: ProgressiveGradientMode) {
+        viewModelScope.launch {
+            userPreferencesRepository.setProgressiveGradientMode(mode)
+        }
+    }
+
+    fun updateHazeEffectMode(mode: HazeEffectMode) {
+        viewModelScope.launch {
+            userPreferencesRepository.setHazeEffectMode(mode)
+        }
+    }
+
+    fun updateHazePerformanceProfile(profile: HazePerformanceProfile) {
+        viewModelScope.launch {
+            userPreferencesRepository.setHazePerformanceProfile(profile)
+        }
+    }
+
+    fun updateMediaBadgeDisplay(display: MediaBadgeDisplay) {
+        viewModelScope.launch {
+            userPreferencesRepository.setMediaBadgeDisplay(display)
+        }
+    }
+
+    fun updateHazeGlassStyle(style: HazeGlassStylePreference) {
+        viewModelScope.launch {
+            userPreferencesRepository.setHazeGlassStyle(style)
+        }
+    }
+
     fun updateFontScaleMultiplier(scale: Float) {
         viewModelScope.launch {
             userPreferencesRepository.setFontScaleMultiplier(scale)
@@ -91,9 +145,12 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
-    fun updateIsDarkTheme(enabled: Boolean) {
+    /**
+     * Persiste el modo de brillo de tema elegido por el usuario.
+     */
+    fun updateThemeMode(mode: ThemeMode) {
         viewModelScope.launch {
-            userPreferencesRepository.setIsDarkTheme(enabled)
+            userPreferencesRepository.setThemeMode(mode)
         }
     }
 
@@ -111,15 +168,6 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
-    fun updateUseDynamicColor(enabled: Boolean) {
-        viewModelScope.launch {
-            userPreferencesRepository.setTheme(
-                themeId = if (enabled) "dynamic" else "purple",
-                useDynamicColor = enabled
-            )
-        }
-    }
-
     fun onToggleThumbnailCarousel(enabled: Boolean) {
         viewModelScope.launch {
             userPreferencesRepository.setThumbnailCarouselEnabled(enabled)
@@ -134,8 +182,43 @@ class SettingsViewModel @Inject constructor(
 
     fun onToggleCheckUpdateOnStart(enabled: Boolean) {
         viewModelScope.launch {
-            userPreferencesRepository.setCheckUpdateOnStart(enabled)
+            if (enabled) {
+                userPreferencesRepository.enableUpdateOnStartWithConsent()
+            } else {
+                userPreferencesRepository.setCheckUpdateOnStart(false)
+            }
         }
+    }
+
+    /**
+     * Inicia una busqueda manual cancelable dentro de [viewModelScope] para respetar el ciclo
+     * de vida y evitar corrutinas huerfanas en composicion.
+     */
+    fun startManualUpdateCheck(persistConsent: Boolean = false) {
+        manualUpdateCheckJob?.cancel()
+        _uiState.update { it.copy(isCheckingForUpdates = true, manualUpdateResult = null) }
+        manualUpdateCheckJob = viewModelScope.launch {
+            try {
+                if (persistConsent) {
+                    userPreferencesRepository.setHasAcceptedUpdateInternetConsent(true)
+                }
+                val result = appUpdateChecker.checkForUpdates(forceNetwork = true)
+                _uiState.update { it.copy(isCheckingForUpdates = false, manualUpdateResult = result) }
+            } finally {
+                _uiState.update { it.copy(isCheckingForUpdates = false) }
+            }
+        }
+    }
+
+    /** Aborta inmediatamente la consulta manual de red en curso. */
+    fun cancelManualUpdateCheck() {
+        manualUpdateCheckJob?.cancel()
+        manualUpdateCheckJob = null
+        _uiState.update { it.copy(isCheckingForUpdates = false) }
+    }
+
+    fun dismissManualUpdateResult() {
+        _uiState.update { it.copy(manualUpdateResult = null) }
     }
 
     fun updateSplitHeaderMediaCount(enabled: Boolean) {
@@ -156,6 +239,46 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch {
             userPreferencesRepository.setAppLauncherAlias(alias)
             com.ixeken.nierika.feature.settings.util.LauncherAliasHelper.applyLauncherAlias(context, alias)
+        }
+    }
+
+    fun updatePlayerSliderStyle(style: PlayerSliderStyle) {
+        viewModelScope.launch {
+            userPreferencesRepository.setPlayerSliderStyle(style)
+        }
+    }
+
+    fun updatePaletteStyle(style: PaletteStyle) {
+        viewModelScope.launch {
+            userPreferencesRepository.setPaletteStyle(style.id)
+        }
+    }
+
+    /**
+     * Persiste la preferencia de negro puro absoluto para pantallas OLED en modo oscuro.
+     */
+    fun updatePureBlack(enabled: Boolean) {
+        viewModelScope.launch {
+            userPreferencesRepository.setPureBlack(enabled)
+        }
+    }
+
+    /**
+     * Persiste la potencia relativa del desenfoque progresivo en DataStore.
+     * Se invoca unicamente al terminar el arrastre para evitar operaciones repetitivas de entrada y salida en disco.
+     */
+    fun updateBlurIntensity(intensity: Float) {
+        viewModelScope.launch {
+            userPreferencesRepository.setBlurIntensity(intensity)
+        }
+    }
+
+    /**
+     * Persiste la personalidad física del sistema de movimiento en DataStore.
+     */
+    fun updateMotionStyle(style: MotionStyle) {
+        viewModelScope.launch {
+            userPreferencesRepository.setMotionStyle(style.id)
         }
     }
 }

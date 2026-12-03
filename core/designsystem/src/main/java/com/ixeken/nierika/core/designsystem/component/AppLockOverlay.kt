@@ -1,6 +1,8 @@
 package com.ixeken.nierika.core.designsystem.component
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -10,65 +12,103 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Fingerprint
-import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ixeken.nierika.core.designsystem.R
+import com.ixeken.nierika.core.designsystem.icon.NierikaIcons
+import com.ixeken.nierika.core.designsystem.theme.tokens.tokens
+import com.ixeken.nierika.core.designsystem.util.nierikaHorizontalShake
+import com.ixeken.nierika.core.designsystem.util.nierikaImpulseRotation
+import com.ixeken.nierika.core.designsystem.util.nierikaPopScale
 
 /**
- * Superposición inmersiva de bloqueo de la aplicación (App Lock).
- * Mantiene la privacidad de la interfaz y solicita autenticación nativa por huella/PIN.
+ * Superposicion inmersiva de bloqueo de la aplicacion que solicita autenticacion biometrica o PIN.
+ * Incorpora fisica elastica en el candado ante toques, errores de autenticacion y apertura exitosa.
  */
 @Composable
 fun AppLockOverlay(
     onRequestUnlock: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    authErrorTrigger: Int = 0,
+    isUnlocking: Boolean = false
 ) {
+    val tokens = MaterialTheme.tokens
+    val haptic = LocalHapticFeedback.current
+    var lockTapTrigger by remember { mutableIntStateOf(0) }
+    var unlockTiltTrigger by remember { mutableIntStateOf(0) }
+
     LaunchedEffect(Unit) {
         onRequestUnlock()
     }
 
-    Box(
-        modifier = modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
-            .padding(24.dp),
-        contentAlignment = Alignment.Center
+    LaunchedEffect(authErrorTrigger) {
+        if (authErrorTrigger > 0) {
+            haptic.performHapticFeedback(HapticFeedbackType.Reject)
+        }
+    }
+
+    LaunchedEffect(isUnlocking) {
+        if (isUnlocking) {
+            unlockTiltTrigger++
+        }
+    }
+
+    Surface(
+        modifier = modifier.fillMaxSize(),
+        color = tokens.colors.background
     ) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(tokens.spacing.sectionGap)
         ) {
             Box(
                 modifier = Modifier
                     .size(96.dp)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+                    .nierikaHorizontalShake(trigger = authErrorTrigger)
+                    .clip(tokens.shapes.pill)
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null
+                    ) {
+                        haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                        lockTapTrigger++
+                        onRequestUnlock()
+                    }
+                    .background(tokens.colors.surfaceContainerHigh),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
-                    imageVector = Icons.Filled.Lock,
+                    painter = painterResource(if (isUnlocking) NierikaIcons.LockOpen else NierikaIcons.Lock),
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(48.dp)
+                    tint = tokens.colors.primary,
+                    modifier = Modifier
+                        .size(48.dp)
+                        .nierikaPopScale(trigger = lockTapTrigger, initialScale = 0.80f)
+                        .nierikaImpulseRotation(trigger = unlockTiltTrigger, kickDegrees = -14f)
                 )
             }
 
@@ -78,39 +118,39 @@ fun AppLockOverlay(
                 text = stringResource(R.string.app_lock_title),
                 fontSize = 24.sp,
                 fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onBackground,
+                color = tokens.colors.onBackground,
                 textAlign = TextAlign.Center
             )
 
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(tokens.spacing.mediumGap))
 
             Text(
                 text = stringResource(R.string.app_lock_subtitle),
                 fontSize = 14.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = tokens.colors.onSurfaceVariant,
                 textAlign = TextAlign.Center,
-                modifier = Modifier.padding(horizontal = 16.dp)
+                modifier = Modifier.padding(horizontal = tokens.spacing.screenPadding)
             )
 
             Spacer(modifier = Modifier.height(40.dp))
 
             Button(
                 onClick = onRequestUnlock,
-                shape = RoundedCornerShape(28.dp),
+                shape = tokens.shapes.large,
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    contentColor = MaterialTheme.colorScheme.onPrimary
+                    containerColor = tokens.colors.primary,
+                    contentColor = tokens.colors.onPrimary
                 ),
                 modifier = Modifier
                     .fillMaxWidth(0.7f)
                     .height(56.dp)
             ) {
                 Icon(
-                    imageVector = Icons.Filled.Fingerprint,
+                    painter = painterResource(NierikaIcons.Fingerprint),
                     contentDescription = null,
                     modifier = Modifier.size(24.dp)
                 )
-                Spacer(modifier = Modifier.size(12.dp))
+                Spacer(modifier = Modifier.size(tokens.spacing.mediumGap))
                 Text(
                     text = stringResource(R.string.app_lock_action_unlock),
                     fontSize = 16.sp,

@@ -23,10 +23,11 @@ import javax.inject.Inject
 
 enum class SearchFilter {
     ALL,
-    TAGS,
-    ALBUMS,
+    FAVORITES,
     PHOTOS,
     VIDEOS,
+    ALBUMS,
+    TAGS,
     DATE
 }
 
@@ -51,6 +52,11 @@ data class SearchUiState(
     val availableTags: List<String> = emptyList(),
     val matchingAlbums: List<Album> = emptyList(),
     val matchingMedia: List<MediaItem> = emptyList(),
+    val initialAlbums: List<Album> = emptyList(),
+    val favoritesCount: Int = 0,
+    val videosCount: Int = 0,
+    val photosCount: Int = 0,
+    val gifsCount: Int = 0,
     val isDatePickerVisible: Boolean = false,
     val isSearching: Boolean = false,
     val isVaultTriggerMatch: Boolean = false,
@@ -121,22 +127,37 @@ class SearchViewModel @Inject constructor(
             false
         }
 
-        // 1. Filtrar Álbumes
-        val filteredAlbums = if (filters.filter == SearchFilter.PHOTOS || filters.filter == SearchFilter.VIDEOS || filters.filter == SearchFilter.DATE) {
-            emptyList()
-        } else if (trimmed.isBlank() && filters.filter != SearchFilter.ALBUMS && filters.filter != SearchFilter.TAGS) {
-            emptyList()
-        } else {
-            data.albums.filter { album: Album ->
-                val nameMatch = album.name.contains(trimmed, ignoreCase = true)
-                val descMatch = album.description.contains(trimmed, ignoreCase = true)
-                val tagMatch = if (tagSearchTerm.isNotBlank()) {
-                    album.tags.any { tag: String -> tag.contains(tagSearchTerm, ignoreCase = true) }
-                } else {
-                    filters.filter == SearchFilter.TAGS && album.tags.isNotEmpty()
-                }
+        // Conteos agregados y álbumes principales para el estado inicial de búsqueda en O(n)
+        var favsCount = 0
+        var vidsCount = 0
+        var picsCount = 0
+        var gifsCount = 0
+        data.media.forEach { item ->
+            if (item.isFavorite) favsCount++
+            if (item.isVideo) vidsCount++ else picsCount++
+            if (item.isGif) gifsCount++
+        }
+        val topAlbums = data.albums.sortedByDescending { it.itemCount }.take(10)
 
-                if (isExplicitTagQuery) tagMatch else (nameMatch || descMatch || tagMatch)
+        // 1. Filtrar Álbumes
+        val filteredAlbums = when {
+            filters.filter == SearchFilter.PHOTOS ||
+                filters.filter == SearchFilter.VIDEOS ||
+                filters.filter == SearchFilter.FAVORITES ||
+                filters.filter == SearchFilter.DATE -> emptyList()
+            trimmed.isBlank() && filters.filter != SearchFilter.ALBUMS && filters.filter != SearchFilter.TAGS -> emptyList()
+            else -> {
+                data.albums.filter { album: Album ->
+                    val nameMatch = album.name.contains(trimmed, ignoreCase = true)
+                    val descMatch = album.description.contains(trimmed, ignoreCase = true)
+                    val tagMatch = if (tagSearchTerm.isNotBlank()) {
+                        album.tags.any { tag: String -> tag.contains(tagSearchTerm, ignoreCase = true) }
+                    } else {
+                        filters.filter == SearchFilter.TAGS && album.tags.isNotEmpty()
+                    }
+
+                    if (isExplicitTagQuery) tagMatch else (nameMatch || descMatch || tagMatch)
+                }
             }
         }
 
@@ -151,6 +172,7 @@ class SearchViewModel @Inject constructor(
                 val typeMatch = when (filters.filter) {
                     SearchFilter.PHOTOS -> item.mimeType.startsWith("image/")
                     SearchFilter.VIDEOS -> item.mimeType.startsWith("video/")
+                    SearchFilter.FAVORITES -> item.isFavorite
                     else -> true
                 }
                 if (!typeMatch) return@filter false
@@ -198,6 +220,11 @@ class SearchViewModel @Inject constructor(
             availableTags = data.tags,
             matchingAlbums = filteredAlbums,
             matchingMedia = filteredMedia,
+            initialAlbums = topAlbums,
+            favoritesCount = favsCount,
+            videosCount = vidsCount,
+            photosCount = picsCount,
+            gifsCount = gifsCount,
             isDatePickerVisible = filters.isDatePickerVisible,
             isSearching = trimmed.isNotBlank() || filters.dateMillis != null || filters.filter != SearchFilter.ALL,
             isVaultTriggerMatch = isVaultTriggerMatch,

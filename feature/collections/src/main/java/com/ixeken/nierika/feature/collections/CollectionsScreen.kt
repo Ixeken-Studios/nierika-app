@@ -7,91 +7,87 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.Folder
-import androidx.compose.material.icons.filled.FolderOff
-import androidx.compose.material.icons.filled.FolderOpen
-import androidx.compose.material.icons.filled.PhotoCamera
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.Smartphone
-import androidx.compose.material.icons.filled.VideoLibrary
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
+import androidx.compose.ui.res.painterResource
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
-import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import com.ixeken.nierika.core.designsystem.util.nierikaContinuousAngle
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.compose.ui.zIndex
+import androidx.core.view.WindowCompat
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
-import coil3.compose.AsyncImage
-import coil3.request.ImageRequest
-import coil3.request.crossfade
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.ixeken.nierika.core.designsystem.icon.NierikaIcons
 import com.ixeken.nierika.core.designsystem.R
 import com.ixeken.nierika.core.designsystem.component.NierikaPlainTooltipBox
+import com.ixeken.nierika.core.designsystem.component.NierikaShadowedIcon
 import com.ixeken.nierika.core.designsystem.component.NierikaTopAppBar
 import com.ixeken.nierika.core.designsystem.theme.nierikaMotionScheme
+import com.ixeken.nierika.core.designsystem.theme.tokens.NierikaPrimitives
+import com.ixeken.nierika.core.designsystem.theme.tokens.tokens
+import com.ixeken.nierika.core.designsystem.util.lazyGridDragReorder
+import com.ixeken.nierika.core.designsystem.util.rememberLazyGridDragReorderState
+import com.ixeken.nierika.core.designsystem.util.rememberTopProgressiveGradient
+import com.ixeken.nierika.core.designsystem.util.reorderableGridItem
+import com.ixeken.nierika.core.designsystem.util.nierikaGlassScrim
+import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.hazeSource
 import com.ixeken.nierika.core.domain.model.Album
 import com.ixeken.nierika.core.domain.model.AlbumButtonsLocation
+import com.ixeken.nierika.core.domain.model.CollectionsAlbumLayout
+import com.ixeken.nierika.core.domain.model.HazePerformanceProfile
 import com.ixeken.nierika.core.domain.model.MediaItem
+import com.ixeken.nierika.core.domain.model.QuickFilter
+import dev.chrisbanes.haze.HazePerformanceMode
+import com.ixeken.nierika.feature.collections.components.AlbumCard
+import com.ixeken.nierika.feature.collections.components.CategoryGridSection
+import com.ixeken.nierika.feature.collections.components.CollectionsAlbumsHeader
+import com.ixeken.nierika.feature.collections.components.CollectionsOverlays
+import com.ixeken.nierika.feature.collections.components.EmptyAlbumsState
 
 /**
  * Pantalla principal de la pestaña Collections.
@@ -105,21 +101,24 @@ fun CollectionsScreen(
     onDetailVisibilityChange: (Boolean) -> Unit = {},
     onPickMedia: ((List<MediaItem>) -> Unit)? = null,
     modifier: Modifier = Modifier,
+    hazeState: HazeState? = null,
     viewModel: CollectionsViewModel = hiltViewModel()
 ) {
     val motionScheme = MaterialTheme.nierikaMotionScheme
+    val tokens = MaterialTheme.tokens
     val haptic = LocalHapticFeedback.current
     val context = LocalContext.current
     val collectionsTitle = stringResource(R.string.nav_tab_collections)
-    val uiState by viewModel.uiState.collectAsState()
-    val trashMedia by viewModel.trashMedia.collectAsState()
-    val userPreferences by viewModel.userPreferences.collectAsState()
-    val importState by viewModel.albumImportState.collectAsState()
-    val zipPreviewInfo by viewModel.zipPreviewInfo.collectAsState()
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val trashMedia by viewModel.trashMedia.collectAsStateWithLifecycle()
+    val userPreferences by viewModel.userPreferences.collectAsStateWithLifecycle()
+    val importState by viewModel.albumImportState.collectAsStateWithLifecycle()
+    val zipPreviewInfo by viewModel.zipPreviewInfo.collectAsStateWithLifecycle()
 
     var isCreateOrImportSheetVisible by remember { mutableStateOf(false) }
-
+    var isDisplayOptionsSheetVisible by remember { mutableStateOf(false) }
     val gridState = rememberLazyGridState()
+
     var activeAlbumFormMode by remember { mutableStateOf<AlbumFormMode?>(null) }
     var displayedAlbumFormMode by remember { mutableStateOf<AlbumFormMode?>(null) }
     if (activeAlbumFormMode != null) {
@@ -156,9 +155,7 @@ fun CollectionsScreen(
             ).show()
             if (createdId != null) {
                 val album = uiState.albums.find { it.id == createdId }
-                if (album != null) {
-                    selectedAlbumForDetail = album
-                }
+                if (album != null) selectedAlbumForDetail = album
             }
             viewModel.resetAlbumImportState()
             viewModel.setZipPreviewInfo(null)
@@ -174,19 +171,14 @@ fun CollectionsScreen(
     }
 
     var isTrashDetailVisible by remember { mutableStateOf(false) }
-
-    var selectedCategoryForDetail by remember { mutableStateOf<com.ixeken.nierika.core.domain.model.QuickFilter?>(null) }
-    var displayedCategoryForDetail by remember { mutableStateOf<com.ixeken.nierika.core.domain.model.QuickFilter?>(null) }
+    var selectedCategoryForDetail by remember { mutableStateOf<QuickFilter?>(null) }
+    var displayedCategoryForDetail by remember { mutableStateOf<QuickFilter?>(null) }
     if (selectedCategoryForDetail != null) {
         displayedCategoryForDetail = selectedCategoryForDetail
     }
 
-
     val isDetailActive = selectedAlbumForDetail != null || activeAlbumFormMode != null || isTrashDetailVisible || selectedCategoryForDetail != null
-    SideEffect {
-        onDetailVisibilityChange(isDetailActive)
-    }
-
+    SideEffect { onDetailVisibilityChange(isDetailActive) }
     LaunchedEffect(selectedAlbumForDetail, activeAlbumFormMode, isTrashDetailVisible, selectedCategoryForDetail) {
         onDetailVisibilityChange(isDetailActive)
     }
@@ -260,20 +252,6 @@ fun CollectionsScreen(
         pendingTrashOnAccepted = null
     }
 
-    fun requestTrash(items: List<MediaItem>, onAccepted: (() -> Unit)? = null) {
-        pendingTrashItems = items
-        pendingTrashOnAccepted = onAccepted
-        val intentSender = viewModel.createTrashIntentSender(context, items, isTrash = true)
-        if (intentSender != null) {
-            trashLauncher.launch(IntentSenderRequest.Builder(intentSender).build())
-        } else {
-            viewModel.moveToTrashBatch(items)
-            pendingTrashItems = emptyList()
-            onAccepted?.invoke()
-            pendingTrashOnAccepted = null
-        }
-    }
-
     var pendingRestoreItems by remember { mutableStateOf<List<MediaItem>>(emptyList()) }
     var pendingRestoreOnAccepted by remember { mutableStateOf<(() -> Unit)?>(null) }
 
@@ -314,23 +292,23 @@ fun CollectionsScreen(
                 onDetailVisibilityChange(true)
             }
             "FAVORITES" -> {
-                selectedCategoryForDetail = com.ixeken.nierika.core.domain.model.QuickFilter.FAVORITES
+                selectedCategoryForDetail = QuickFilter.FAVORITES
                 onDetailVisibilityChange(true)
             }
             "VIDEOS" -> {
-                selectedCategoryForDetail = com.ixeken.nierika.core.domain.model.QuickFilter.VIDEOS
+                selectedCategoryForDetail = QuickFilter.VIDEOS
                 onDetailVisibilityChange(true)
             }
             "CAMERA" -> {
-                selectedCategoryForDetail = com.ixeken.nierika.core.domain.model.QuickFilter.CAMERA
+                selectedCategoryForDetail = QuickFilter.CAMERA
                 onDetailVisibilityChange(true)
             }
             "SCREENSHOTS" -> {
-                selectedCategoryForDetail = com.ixeken.nierika.core.domain.model.QuickFilter.SCREENSHOTS
+                selectedCategoryForDetail = QuickFilter.SCREENSHOTS
                 onDetailVisibilityChange(true)
             }
             "NOT_IN_ALBUM" -> {
-                selectedCategoryForDetail = com.ixeken.nierika.core.domain.model.QuickFilter.NOT_IN_ALBUM
+                selectedCategoryForDetail = QuickFilter.NOT_IN_ALBUM
                 onDetailVisibilityChange(true)
             }
             else -> onCategoryClick(category)
@@ -341,152 +319,263 @@ fun CollectionsScreen(
     val navBarBottomPadding = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + if (isWideScreen) 88.dp else 96.dp
     val topBarPadding = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 84.dp
 
-    val appBarBgColor = MaterialTheme.colorScheme.background
-    val topBarScrimBrush = remember(appBarBgColor) {
-        Brush.verticalGradient(
-            colors = listOf(
-                appBarBgColor.copy(alpha = 0.88f),
-                appBarBgColor.copy(alpha = 0.60f),
-                Color.Transparent
-            )
-        )
-    }
+    val appBarBgColor = tokens.colors.background
+    val topBarScrimBrush = rememberTopProgressiveGradient(appBarBgColor)
 
     Box(modifier = modifier.fillMaxSize()) {
+        val albumColumns = uiState.albumDisplay.layout.resolveColumns(isWideScreen)
+        val isListMode = uiState.albumDisplay.layout == CollectionsAlbumLayout.LIST
+        val isCompactCards = uiState.albumDisplay.layout == CollectionsAlbumLayout.COLUMNS_3 ||
+            uiState.albumDisplay.layout == CollectionsAlbumLayout.COLUMNS_4
+        val albumCardShape = when {
+            isListMode -> tokens.shapes.medium
+            isCompactCards -> tokens.shapes.medium
+            else -> tokens.shapes.large
+        }
+
+        val workingAlbums = remember {
+            mutableStateListOf<Album>().apply { addAll(uiState.albums) }
+        }
+        val reorderState = rememberLazyGridDragReorderState(
+            gridState = gridState,
+            onMove = { fromKey, toKey ->
+                val fromIndex = workingAlbums.indexOfFirst { it.id == fromKey }
+                val toIndex = workingAlbums.indexOfFirst { it.id == toKey }
+                if (fromIndex >= 0 && toIndex >= 0 && fromIndex != toIndex) {
+                    workingAlbums.add(toIndex, workingAlbums.removeAt(fromIndex))
+                }
+            },
+            onDragEnd = { didMove ->
+                if (didMove && workingAlbums.size > 1) {
+                    viewModel.onReorderAlbums(workingAlbums.map { it.id })
+                }
+            }
+        )
+        // Sincroniza unicamente cuando cambia uiState.albums (no al cambiar isDragging) para no
+        // sobrescribir workingAlbums con una emision previa de StateFlow en el cuadro de liberacion.
+        LaunchedEffect(uiState.albums) {
+            if (!reorderState.isDragging) {
+                if (workingAlbums.size != uiState.albums.size || workingAlbums != uiState.albums) {
+                    workingAlbums.clear()
+                    workingAlbums.addAll(uiState.albums)
+                }
+            }
+        }
+
         LazyVerticalGrid(
             state = gridState,
-            columns = GridCells.Adaptive(minSize = 152.dp),
-            modifier = Modifier.fillMaxSize(),
+            columns = GridCells.Fixed(albumColumns),
+            modifier = Modifier
+                .fillMaxSize()
+                .then(if (hazeState != null) Modifier.hazeSource(hazeState) else Modifier)
+                .lazyGridDragReorder(
+                    state = reorderState,
+                    enabled = workingAlbums.size > 1 && !isDetailActive,
+                    startContentPadding = tokens.spacing.screenPadding
+                ),
             contentPadding = PaddingValues(
-                start = 16.dp,
-                end = 16.dp,
+                start = tokens.spacing.screenPadding,
+                end = tokens.spacing.screenPadding,
                 top = topBarPadding,
                 bottom = navBarBottomPadding
             ),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+            horizontalArrangement = Arrangement.spacedBy(tokens.spacing.mediumGap),
+            verticalArrangement = Arrangement.spacedBy(
+                if (isListMode) tokens.spacing.mediumGap else tokens.spacing.screenPadding
+            )
         ) {
             if (uiState.albumButtonsLocation == AlbumButtonsLocation.TOP) {
                 item(span = { GridItemSpan(maxLineSpan) }, contentType = "category_tiles") {
                     CategoryGridSection(
                         onCategoryClick = handleCategoryClick,
-                        modifier = Modifier.padding(bottom = 8.dp)
+                        modifier = Modifier.padding(bottom = tokens.spacing.elementGap)
                     )
                 }
             }
 
-            if (uiState.albums.isEmpty()) {
+            if (workingAlbums.isEmpty()) {
                 item(span = { GridItemSpan(maxLineSpan) }, contentType = "empty_state") {
                     EmptyAlbumsState(
                         onCreateAlbumClick = { isCreateOrImportSheetVisible = true },
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(vertical = 24.dp)
+                            .padding(vertical = tokens.spacing.sectionGap)
                     )
                 }
             } else {
-                items(
-                    items = uiState.albums,
-                    key = { it.id },
-                    contentType = { "album_card" }
-                ) { album ->
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(20.dp))
-                            .clickable {
+                item(
+                    key = "albums_section_header",
+                    span = { GridItemSpan(maxLineSpan) },
+                    contentType = "albums_section_header"
+                ) {
+                    CollectionsAlbumsHeader(
+                        albumLayout = uiState.albumDisplay.layout,
+                        onOptionsClick = { isDisplayOptionsSheetVisible = true }
+                    )
+                }
+
+                itemsIndexed(
+                    items = workingAlbums,
+                    key = { _, album -> album.id },
+                    contentType = { _, _ -> if (isListMode) "album_list_row" else "album_card" }
+                ) { index, album ->
+                    val isDraggingThis = reorderState.draggingKey == album.id
+                    val isSettlingThis = reorderState.settlingKey == album.id
+
+                    AlbumCard(
+                        album = album,
+                        isCompact = isCompactCards,
+                        isListMode = isListMode,
+                        isDragging = isDraggingThis,
+                        onMoveBefore = if (index > 0) {
+                            {
+                                val reordered = workingAlbums.toMutableList().apply {
+                                    add(index - 1, removeAt(index))
+                                }
+                                workingAlbums.clear()
+                                workingAlbums.addAll(reordered)
+                                viewModel.onReorderAlbums(reordered.map { it.id })
+                            }
+                        } else {
+                            null
+                        },
+                        onMoveAfter = if (index < workingAlbums.lastIndex) {
+                            {
+                                val reordered = workingAlbums.toMutableList().apply {
+                                    add(index + 1, removeAt(index))
+                                }
+                                workingAlbums.clear()
+                                workingAlbums.addAll(reordered)
+                                viewModel.onReorderAlbums(reordered.map { it.id })
+                            }
+                        } else {
+                            null
+                        },
+                        onClick = {
+                            if (!reorderState.isDragging) {
                                 selectedAlbumForDetail = album
                                 onDetailVisibilityChange(true)
-                            },
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .aspectRatio(1.0f)
-                                .clip(RoundedCornerShape(20.dp))
-                                .background(MaterialTheme.colorScheme.surfaceContainerHigh),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            if (!album.coverUri.isNullOrEmpty()) {
-                                val coverRequest = remember(album.coverUri) {
-                                    ImageRequest.Builder(context)
-                                        .data(album.coverUri)
-                                        .memoryCacheKey("${album.coverUri}_cover")
-                                        .crossfade(false)
-                                        .build()
-                                }
-                                AsyncImage(
-                                    model = coverRequest,
-                                    contentDescription = album.name,
-                                    contentScale = ContentScale.Crop,
-                                    modifier = Modifier.fillMaxSize()
-                                )
-                            } else {
-                                Icon(
-                                    imageVector = Icons.Filled.Folder,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.size(48.dp)
-                                )
                             }
-                        }
-
-                        Spacer(modifier = Modifier.height(8.dp))
-
-                        Text(
-                            text = album.name,
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onBackground,
-                            textAlign = TextAlign.Center
-                        )
-                        Text(
-                            text = stringResource(R.string.album_items_count, album.itemCount),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            textAlign = TextAlign.Center
-                        )
-                    }
+                        },
+                        modifier = Modifier
+                            .animateItem(
+                                fadeInSpec = null,
+                                fadeOutSpec = null,
+                                placementSpec = if (isDraggingThis || isSettlingThis) null else motionScheme.defaultSpatialSpec()
+                            )
+                            .reorderableGridItem(
+                                state = reorderState,
+                                key = album.id,
+                                shape = albumCardShape
+                            )
+                    )
                 }
             }
 
             if (uiState.albumButtonsLocation == AlbumButtonsLocation.BOTTOM) {
                 item(span = { GridItemSpan(maxLineSpan) }, contentType = "bottom_spacer") {
-                    Spacer(modifier = Modifier.height(8.dp))
+                    Spacer(modifier = Modifier.height(tokens.spacing.elementGap))
                 }
 
                 item(span = { GridItemSpan(maxLineSpan) }, contentType = "category_tiles") {
                     CategoryGridSection(
                         onCategoryClick = handleCategoryClick,
-                        modifier = Modifier.padding(top = 8.dp)
+                        modifier = Modifier.padding(top = tokens.spacing.elementGap)
                     )
                 }
             }
         }
 
-        // TopBar flotante estilo Timeline (desaparece al entrar a un álbum o categoría)
+        // TopBar flotante estilo Timeline con transición simétrica espacial
         AnimatedVisibility(
             visible = selectedAlbumForDetail == null && activeAlbumFormMode == null && !isTrashDetailVisible && selectedCategoryForDetail == null,
-            enter = androidx.compose.animation.fadeIn(animationSpec = motionScheme.fastEffectsSpec()),
-            exit = androidx.compose.animation.fadeOut(animationSpec = motionScheme.fastEffectsSpec()),
+            enter = slideInVertically(
+                initialOffsetY = { -it },
+                animationSpec = motionScheme.defaultSpatialSpec()
+            ),
+            exit = slideOutVertically(
+                targetOffsetY = { -it },
+                animationSpec = motionScheme.defaultSpatialSpec()
+            ),
             modifier = Modifier
                 .fillMaxWidth()
                 .align(Alignment.TopCenter)
         ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(topBarScrimBrush)
-                    .statusBarsPadding()
-            ) {
-                val totalCollections = uiState.albums.size
+            val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+            val topScrimHeight = statusBarTop + (NierikaPrimitives.space80 * 0.75f)
+
+            val isScrolled by remember {
+                derivedStateOf {
+                    gridState.firstVisibleItemIndex > 0 || gridState.firstVisibleItemScrollOffset > 40
+                }
+            }
+            val scrimAlpha by animateFloatAsState(
+                targetValue = if (isScrolled) 1f else 0f,
+                animationSpec = motionScheme.fastEffectsSpec(),
+                label = "collectionsTopScrimAlpha"
+            )
+
+            Box(modifier = Modifier.fillMaxWidth()) {
+                if (userPreferences.progressiveGradientMode.isTopEnabled && scrimAlpha > 0.001f) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(topScrimHeight)
+                            .graphicsLayer { alpha = scrimAlpha }
+                            .nierikaGlassScrim(
+                                hazeState = hazeState,
+                                isTop = true,
+                                tokens = tokens.glassScrim,
+                                fallbackBrush = topBarScrimBrush,
+                                isGlass = false,
+                                isGlassClear = false,
+                                performanceMode = when (userPreferences.hazePerformanceProfile) {
+                                    HazePerformanceProfile.DEFAULT -> HazePerformanceMode.Default
+                                    HazePerformanceProfile.BALANCED -> HazePerformanceMode.Balanced
+                                    HazePerformanceProfile.PERFORMANCE -> HazePerformanceMode.Performance
+                                    HazePerformanceProfile.QUALITY -> HazePerformanceMode.Quality
+                                }
+                            )
+                    )
+                }
+
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .statusBarsPadding()
+                        .padding(bottom = tokens.spacing.screenPadding)
+                ) {
+                    val totalCollections = uiState.albums.size
                 val collectionsSubtitle = stringResource(R.string.album_items_count, totalCollections)
+                val isDarkTheme = tokens.colors.background.luminance() <= 0.5f
+                val isTopBarWhite = isDarkTheme || isScrolled
+                val targetAppBarContentColor = if (isTopBarWhite) Color.White else tokens.colors.onBackground
+                val appBarContentColor by animateColorAsState(
+                    targetValue = targetAppBarContentColor,
+                    animationSpec = motionScheme.fastEffectsSpec(),
+                    label = "collectionsAppBarContentColor"
+                )
+
+                val view = LocalView.current
+                DisposableEffect(isTopBarWhite, isDarkTheme) {
+                    val window = (view.context as? Activity)?.window
+                    if (window != null) {
+                        val insetsController = WindowCompat.getInsetsController(window, window.decorView)
+                        insetsController.isAppearanceLightStatusBars = !isTopBarWhite
+                    }
+                    onDispose {
+                        val window = (view.context as? Activity)?.window
+                        if (window != null) {
+                            val insetsController = WindowCompat.getInsetsController(window, window.decorView)
+                            insetsController.isAppearanceLightStatusBars = !isDarkTheme
+                        }
+                    }
+                }
                 NierikaTopAppBar(
                     title = collectionsTitle,
                     subtitle = collectionsSubtitle,
                     backgroundColor = Color.Transparent,
-                    contentColor = MaterialTheme.colorScheme.onBackground,
+                    contentColor = appBarContentColor,
                     showAppLogo = userPreferences.showAppLogoInTopBar,
                     appLogoRes = if (userPreferences.appLauncherAlias.iconStyle == com.ixeken.nierika.core.domain.model.AppIconStyle.PHOTO_RAINBOW) {
                         R.drawable.ic_launcher_photo_rainbow
@@ -500,23 +589,32 @@ fun CollectionsScreen(
                             IconButton(
                                 onClick = { isCreateOrImportSheetVisible = true }
                             ) {
-                                Icon(
-                                    imageVector = Icons.Filled.Add,
+                                NierikaShadowedIcon(
+                                    icon = NierikaIcons.Add,
                                     contentDescription = stringResource(R.string.action_add_album),
-                                    tint = MaterialTheme.colorScheme.onBackground
+                                    contentColor = appBarContentColor,
+                                    iconSize = NierikaPrimitives.space24
                                 )
                             }
                         }
+                        var settingsGearClicks by remember { mutableIntStateOf(0) }
                         NierikaPlainTooltipBox(
                             tooltipText = stringResource(R.string.action_settings)
                         ) {
                             IconButton(
-                                onClick = onOpenSettings
+                                onClick = {
+                                    settingsGearClicks++
+                                    onOpenSettings()
+                                }
                             ) {
                                 Icon(
-                                    imageVector = Icons.Filled.Settings,
+                                    painter = painterResource(NierikaIcons.Settings),
                                     contentDescription = stringResource(R.string.action_settings),
-                                    tint = MaterialTheme.colorScheme.onBackground
+                                    tint = appBarContentColor,
+                                    modifier = Modifier.nierikaContinuousAngle(
+                                        stepCount = settingsGearClicks,
+                                        stepDegrees = 60f
+                                    )
                                 )
                             }
                         }
@@ -524,355 +622,56 @@ fun CollectionsScreen(
                 )
             }
         }
+    }
 
-        // Formulario de Crear/Editar Álbum con física spring de arriba hacia abajo
-        AnimatedVisibility(
-            visible = activeAlbumFormMode != null,
-            enter = slideInVertically(
-                initialOffsetY = { -it },
-                animationSpec = spring(
-                    stiffness = Spring.StiffnessMediumLow,
-                    dampingRatio = Spring.DampingRatioLowBouncy
+        CollectionsOverlays(
+            activeAlbumFormMode = activeAlbumFormMode,
+            displayedAlbumFormMode = displayedAlbumFormMode,
+            onCloseAlbumForm = { activeAlbumFormMode = null },
+            onSaveAlbumForm = { title, description, coverUri, photos, tags ->
+                viewModel.onCreateAlbumWithPhotos(
+                    name = title.ifBlank { "Untitled album" },
+                    description = description.orEmpty(),
+                    coverUri = coverUri,
+                    tags = tags,
+                    photos = photos
                 )
-            ),
-            exit = slideOutVertically(
-                targetOffsetY = { -it },
-                animationSpec = spring(
-                    stiffness = Spring.StiffnessMediumLow,
-                    dampingRatio = Spring.DampingRatioLowBouncy
-                )
-            ),
-            modifier = Modifier.fillMaxSize().zIndex(150f)
-        ) {
-            displayedAlbumFormMode?.let { mode ->
-                AlbumFormScreen(
-                    mode = mode,
-                    onCloseClick = { activeAlbumFormMode = null },
-                    onSaveClick = { title, description, coverUri, photos, tags ->
-                        viewModel.onCreateAlbumWithPhotos(
-                            name = title.ifBlank { "Untitled album" },
-                            description = description,
-                            coverUri = coverUri,
-                            tags = tags,
-                            photos = photos
-                        )
-                        activeAlbumFormMode = null
-                    }
-                )
-            }
-        }
-
-        // Detalle del Álbum Mini-Timeline
-        AnimatedVisibility(
-            visible = selectedAlbumForDetail != null,
-            enter = slideInHorizontally(
-                initialOffsetX = { it },
-                animationSpec = motionScheme.defaultSpatialSpec()
-            ),
-            exit = slideOutHorizontally(
-                targetOffsetX = { it },
-                animationSpec = motionScheme.defaultSpatialSpec()
-            ),
-            modifier = Modifier.fillMaxSize().zIndex(150f)
-        ) {
-            displayedAlbumForDetail?.let { currentAlbum ->
-                AlbumDetailScreen(
-                    album = currentAlbum,
-                    onBackClick = { selectedAlbumForDetail = null },
-                    onDeleteAlbumClick = {
-                        selectedAlbumForDetail = null
-                    },
-                    onPickMedia = onPickMedia
-                )
-            }
-        }
-
-        // Detalle de la Papelera
-        AnimatedVisibility(
-            visible = isTrashDetailVisible,
-            enter = slideInHorizontally(
-                initialOffsetX = { it },
-                animationSpec = motionScheme.defaultSpatialSpec()
-            ),
-            exit = slideOutHorizontally(
-                targetOffsetX = { it },
-                animationSpec = motionScheme.defaultSpatialSpec()
-            ),
-            modifier = Modifier.fillMaxSize().zIndex(150f)
-        ) {
-            TrashCategoryDetailScreen(
-                trashItems = trashMedia,
-                isDeleteConfirmationEnabled = true,
-                onBackClick = { isTrashDetailVisible = false },
-                onEmptyTrashClick = {
-                    if (trashMedia.isNotEmpty()) {
-                        requestPermanentDelete(trashMedia)
-                    }
-                },
-                onRestoreAllClick = { requestRestore(trashMedia) },
-                onRestoreItem = { item, onAccepted -> requestRestore(listOf(item), onAccepted) },
-                onRestoreBatch = { items -> requestRestore(items) },
-                onDeleteItemPermanently = { item, onAccepted -> requestPermanentDelete(listOf(item), onAccepted) },
-                onDeleteBatchPermanently = { items -> requestPermanentDelete(items) }
-            )
-        }
-
-        // Detalle de Categorías del Sistema (Favoritos, Vídeos, Cámara, Capturas)
-        AnimatedVisibility(
-            visible = selectedCategoryForDetail != null,
-            enter = slideInHorizontally(
-                initialOffsetX = { it },
-                animationSpec = motionScheme.defaultSpatialSpec()
-            ),
-            exit = slideOutHorizontally(
-                targetOffsetX = { it },
-                animationSpec = motionScheme.defaultSpatialSpec()
-            ),
-            modifier = Modifier.fillMaxSize().zIndex(150f)
-        ) {
-            displayedCategoryForDetail?.let { category ->
-                PredefinedCategoryDetailScreen(
-                    category = category,
-                    onBackClick = { selectedCategoryForDetail = null },
-                    onPickMedia = onPickMedia
-                )
-            }
-        }
-
-        // BottomSheet para crear nuevo álbum o importar desde .ZIP
-        CreateOrImportBottomSheet(
-            isVisible = isCreateOrImportSheetVisible,
-            onDismiss = { isCreateOrImportSheetVisible = false },
-            onCreateNewAlbumClick = {
-                activeAlbumFormMode = AlbumFormMode.NEW
+                activeAlbumFormMode = null
             },
+            selectedAlbumForDetail = selectedAlbumForDetail,
+            displayedAlbumForDetail = displayedAlbumForDetail,
+            onCloseAlbumDetail = { selectedAlbumForDetail = null },
+            onDeleteAlbumDetail = { selectedAlbumForDetail = null },
+            onPickMedia = onPickMedia,
+            isTrashDetailVisible = isTrashDetailVisible,
+            trashMedia = trashMedia,
+            onCloseTrashDetail = { isTrashDetailVisible = false },
+            onRequestPermanentDelete = { items, onAccepted -> requestPermanentDelete(items, onAccepted) },
+            onRequestRestore = { items, onAccepted -> requestRestore(items, onAccepted) },
+            selectedCategoryForDetail = selectedCategoryForDetail,
+            displayedCategoryForDetail = displayedCategoryForDetail,
+            onCloseCategoryDetail = { selectedCategoryForDetail = null },
+            isCreateOrImportSheetVisible = isCreateOrImportSheetVisible,
+            onDismissCreateOrImportSheet = { isCreateOrImportSheetVisible = false },
+            onCreateNewAlbumFromSheet = { activeAlbumFormMode = AlbumFormMode.NEW },
             onImportZipClick = {
                 openZipLauncher.launch(arrayOf("application/zip", "application/x-zip-compressed", "multipart/x-zip"))
-            }
-        )
-
-        // Diálogo modal de previsualización para confirmar o editar el nombre del álbum antes de importar
-        ImportAlbumPreviewDialog(
-            previewInfo = zipPreviewInfo,
-            onDismiss = { viewModel.setZipPreviewInfo(null) },
-            onConfirmImport = { albumName ->
+            },
+            isDisplayOptionsSheetVisible = isDisplayOptionsSheetVisible,
+            albumDisplay = uiState.albumDisplay,
+            onDismissDisplayOptionsSheet = { isDisplayOptionsSheetVisible = false },
+            onAlbumDisplayChange = viewModel::onAlbumDisplayChange,
+            zipPreviewInfo = zipPreviewInfo,
+            onDismissZipPreview = { viewModel.setZipPreviewInfo(null) },
+            onConfirmZipImport = { albumName ->
                 val uri = zipPreviewInfo?.zipUri
-                if (uri != null) {
-                    viewModel.importAlbumFromZip(context, uri, albumName)
-                }
-            }
-        )
-
-        // Diálogo modal de progreso de importación con barra ondulada M3 Expressive
-        ImportAlbumProgressDialog(
+                if (uri != null) viewModel.importAlbumFromZip(context, uri, albumName)
+            },
             importState = importState,
-            onCancel = {
+            onCancelImport = {
                 viewModel.cancelAlbumImport()
                 viewModel.setZipPreviewInfo(null)
             }
         )
-    }
-}
-
-/**
- * Componente de estado vacío visual M3 Expressive para cuando no existen álbumes creados.
- * Sigue la jerarquía visual de TimelineEmptyState con contenedor tonal de icono y botón primario.
- */
-@Composable
-private fun EmptyAlbumsState(
-    onCreateAlbumClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val haptic = LocalHapticFeedback.current
-
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(28.dp))
-            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-            .padding(horizontal = 24.dp, vertical = 36.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
-    ) {
-        Box(
-            modifier = Modifier
-                .size(80.dp)
-                .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.surfaceContainerHighest),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                imageVector = Icons.Filled.FolderOpen,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(40.dp)
-            )
-        }
-
-        Spacer(modifier = Modifier.height(20.dp))
-
-        Text(
-            text = stringResource(R.string.empty_albums_title),
-            style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.onSurface,
-            textAlign = TextAlign.Center
-        )
-
-        Spacer(modifier = Modifier.height(8.dp))
-
-        Text(
-            text = stringResource(R.string.empty_albums_subtitle),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.padding(horizontal = 16.dp)
-        )
-
-        Spacer(modifier = Modifier.height(24.dp))
-
-        Button(
-            onClick = {
-                haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
-                onCreateAlbumClick()
-            },
-            shape = RoundedCornerShape(20.dp),
-            colors = ButtonDefaults.buttonColors(
-                containerColor = MaterialTheme.colorScheme.primary,
-                contentColor = MaterialTheme.colorScheme.onPrimary
-            ),
-            contentPadding = PaddingValues(horizontal = 24.dp, vertical = 12.dp)
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Filled.Add,
-                    contentDescription = null,
-                    modifier = Modifier.size(20.dp)
-                )
-                Text(
-                    text = stringResource(R.string.action_create_album),
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.Bold
-                )
-            }
-        }
-    }
-}
-
-/**
- * Mosaico tonal de categoría estilo Material 3 Expressive (Google Photos) con distribución vertical.
- * Contenedor compacto con esquinas redondeadas de 22.dp, icono sólido superior de 26.dp,
- * tipografía secundaria de 11.5.sp optimizada para visualización sin corte y respuesta háptica.
- */
-@Composable
-private fun CategoryGridTile(
-    label: String,
-    icon: ImageVector,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    iconTint: Color = MaterialTheme.colorScheme.onSurface
-) {
-    val haptic = LocalHapticFeedback.current
-
-    Column(
-        modifier = modifier
-            .defaultMinSize(minHeight = 74.dp)
-            .clip(RoundedCornerShape(22.dp))
-            .clickable {
-                haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
-                onClick()
-            }
-            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-            .padding(horizontal = 6.dp, vertical = 10.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
-    ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = label,
-            tint = iconTint,
-            modifier = Modifier.size(26.dp)
-        )
-
-        Spacer(modifier = Modifier.height(6.dp))
-
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelMedium.copy(
-                fontSize = 11.5.sp,
-                fontWeight = FontWeight.SemiBold
-            ),
-            color = MaterialTheme.colorScheme.onSurface,
-            maxLines = 1,
-            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-            textAlign = TextAlign.Center
-        )
-    }
-}
-
-/**
- * Matriz simétrica de 3 columnas con los 6 mosaicos tonales de categorías del sistema (3×2).
- * Optimiza el espacio vertical en Colecciones organizando los accesos directos en 2 filas compactas.
- */
-@Composable
-private fun CategoryGridSection(
-    onCategoryClick: (String) -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Column(
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-        modifier = modifier
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            CategoryGridTile(
-                label = stringResource(R.string.category_favorites),
-                icon = Icons.Filled.Favorite,
-                onClick = { onCategoryClick("FAVORITES") },
-                modifier = Modifier.weight(1f)
-            )
-            CategoryGridTile(
-                label = stringResource(R.string.category_videos),
-                icon = Icons.Filled.VideoLibrary,
-                onClick = { onCategoryClick("VIDEOS") },
-                modifier = Modifier.weight(1f)
-            )
-            CategoryGridTile(
-                label = stringResource(R.string.category_screenshots),
-                icon = Icons.Filled.Smartphone,
-                onClick = { onCategoryClick("SCREENSHOTS") },
-                modifier = Modifier.weight(1f)
-            )
-        }
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            CategoryGridTile(
-                label = stringResource(R.string.category_camera),
-                icon = Icons.Filled.PhotoCamera,
-                onClick = { onCategoryClick("CAMERA") },
-                modifier = Modifier.weight(1f)
-            )
-            CategoryGridTile(
-                label = stringResource(R.string.category_not_in_album),
-                icon = Icons.Filled.FolderOff,
-                onClick = { onCategoryClick("NOT_IN_ALBUM") },
-                modifier = Modifier.weight(1f)
-            )
-            CategoryGridTile(
-                label = stringResource(R.string.category_trash),
-                icon = Icons.Filled.Delete,
-                iconTint = MaterialTheme.colorScheme.error,
-                onClick = { onCategoryClick("TRASH") },
-                modifier = Modifier.weight(1f)
-            )
-        }
     }
 }

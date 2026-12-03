@@ -1,6 +1,10 @@
 package com.ixeken.nierika.feature.timeline
 
 import androidx.activity.compose.BackHandler
+import com.ixeken.nierika.core.designsystem.icon.NierikaIcons
+import com.ixeken.nierika.core.designsystem.theme.tokens.tokens
+import com.ixeken.nierika.core.designsystem.util.predictiveBackScale
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -8,9 +12,12 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Grid
+import androidx.compose.foundation.layout.GridFlow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -23,51 +30,49 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import com.ixeken.nierika.core.designsystem.util.SyncLazyGridWithTransitionTracker
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.DateRange
-import androidx.compose.material.icons.filled.Folder
-import androidx.compose.material.icons.filled.Image
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.SearchOff
-import androidx.compose.material.icons.filled.Tag
-import androidx.compose.material.icons.filled.Videocam
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.clearText
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
+import androidx.compose.ui.res.painterResource
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
+import com.ixeken.nierika.core.designsystem.component.NierikaSecurePinField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -75,11 +80,8 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -88,6 +90,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import com.ixeken.nierika.core.designsystem.R
 import com.ixeken.nierika.core.designsystem.component.IconButtonWithAnimatedShape
+import com.ixeken.nierika.core.designsystem.component.NierikaBackButton
+import com.ixeken.nierika.core.designsystem.component.NierikaConnectedFlowButtonGroup
 import com.ixeken.nierika.core.designsystem.component.NierikaPhotoGridItem
 import com.ixeken.nierika.core.designsystem.theme.nierikaMotionScheme
 import com.ixeken.nierika.core.designsystem.util.BiometricHelper
@@ -111,6 +115,7 @@ fun SearchFullScreen(
     onAlbumClick: (Album) -> Unit,
     onNavigateToVault: () -> Unit = {},
     modifier: Modifier = Modifier,
+    enabled: Boolean = true,
     viewModel: SearchViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -121,28 +126,24 @@ fun SearchFullScreen(
 
     var isVaultSetupDialogVisible by remember { mutableStateOf(false) }
     var isVaultUnlockDialogVisible by remember { mutableStateOf(false) }
-    var vaultPinInput by remember { mutableStateOf("") }
-    var vaultConfirmPinInput by remember { mutableStateOf("") }
+    val vaultPinState = remember { TextFieldState() }
+    val vaultConfirmPinState = remember { TextFieldState() }
     var vaultPinError by remember { mutableStateOf<String?>(null) }
 
-    var searchQuery by remember {
-        mutableStateOf(TextFieldValue(uiState.query, TextRange(uiState.query.length)))
-    }
+    val searchQueryState = rememberTextFieldState(uiState.query)
 
-    LaunchedEffect(uiState.query) {
-        if (searchQuery.text != uiState.query) {
-            searchQuery = TextFieldValue(
-                text = uiState.query,
-                selection = TextRange(uiState.query.length)
-            )
-        }
+    LaunchedEffect(searchQueryState) {
+        snapshotFlow { searchQueryState.text.toString() }
+            .collect { text ->
+                viewModel.onQueryChange(text)
+            }
     }
 
     val handleVaultClick: () -> Unit = {
         keyboardController?.hide()
         if (!uiState.isVaultConfigured) {
-            vaultPinInput = ""
-            vaultConfirmPinInput = ""
+            vaultPinState.clearText()
+            vaultConfirmPinState.clearText()
             vaultPinError = null
             isVaultSetupDialogVisible = true
         } else {
@@ -156,23 +157,20 @@ fun SearchFullScreen(
                         onNavigateToVault()
                     },
                     onError = {
-                        vaultPinInput = ""
+                        vaultPinState.clearText()
                         vaultPinError = null
                         isVaultUnlockDialogVisible = true
                     }
                 )
             } else {
-                vaultPinInput = ""
+                vaultPinState.clearText()
                 vaultPinError = null
                 isVaultUnlockDialogVisible = true
             }
         }
     }
 
-    BackHandler(onBack = {
-        keyboardController?.hide()
-        onCloseClick()
-    })
+
 
     LaunchedEffect(Unit) {
         focusRequester.requestFocus()
@@ -214,10 +212,14 @@ fun SearchFullScreen(
         }
     }
 
-    Box(
+    Surface(
         modifier = modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
+            .predictiveBackScale(enabled = enabled) {
+                keyboardController?.hide()
+                onCloseClick()
+            },
+        color = MaterialTheme.tokens.colors.background
     ) {
         Column(
             modifier = Modifier
@@ -228,9 +230,9 @@ fun SearchFullScreen(
             Surface(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
-                shape = RoundedCornerShape(28.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    .padding(horizontal = MaterialTheme.tokens.spacing.screenPadding, vertical = MaterialTheme.tokens.spacing.elementGap),
+                shape = MaterialTheme.tokens.shapes.large,
+                color = MaterialTheme.tokens.colors.surfaceContainerHigh,
                 tonalElevation = 4.dp
             ) {
                 Row(
@@ -240,21 +242,13 @@ fun SearchFullScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     // Botón Atrás
-                    IconButtonWithAnimatedShape(
+                    NierikaBackButton(
                         onClick = {
                             haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
                             keyboardController?.hide()
                             onCloseClick()
-                        },
-                        buttonSize = 40.dp
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(R.string.action_back),
-                            tint = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.size(24.dp)
-                        )
-                    }
+                        }
+                    )
 
                     // Campo de entrada de texto
                     Box(
@@ -274,12 +268,8 @@ fun SearchFullScreen(
                         }
 
                         BasicTextField(
-                            value = searchQuery,
-                            onValueChange = { newValue ->
-                                searchQuery = newValue
-                                viewModel.onQueryChange(newValue.text)
-                            },
-                            singleLine = true,
+                            state = searchQueryState,
+                            lineLimits = TextFieldLineLimits.SingleLine,
                             textStyle = MaterialTheme.typography.bodyLarge.copy(
                                 color = MaterialTheme.colorScheme.onSurface,
                                 fontWeight = FontWeight.Normal
@@ -288,11 +278,9 @@ fun SearchFullScreen(
                             keyboardOptions = KeyboardOptions(
                                 imeAction = ImeAction.Search
                             ),
-                            keyboardActions = KeyboardActions(
-                                onSearch = {
-                                    keyboardController?.hide()
-                                }
-                            ),
+                            onKeyboardAction = {
+                                keyboardController?.hide()
+                            },
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .focusRequester(focusRequester)
@@ -300,17 +288,17 @@ fun SearchFullScreen(
                     }
 
                     // Botón Limpiar
-                    if (uiState.query.isNotEmpty()) {
+                    if (searchQueryState.text.isNotEmpty()) {
                         IconButtonWithAnimatedShape(
                             onClick = {
                                 haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
-                                searchQuery = TextFieldValue("")
+                                searchQueryState.clearText()
                                 viewModel.onClearQuery()
                             },
                             buttonSize = 36.dp
                         ) {
                             Icon(
-                                imageVector = Icons.Filled.Close,
+                                painter = painterResource(NierikaIcons.Close),
                                 contentDescription = stringResource(R.string.action_clear),
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.size(20.dp)
@@ -320,112 +308,103 @@ fun SearchFullScreen(
                 }
             }
 
-            // 2. Carrusel Horizontal de Filter Chips M3 Expressive
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState())
-                    .padding(horizontal = 16.dp, vertical = 6.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                SearchFilterChipItem(
-                    label = stringResource(R.string.search_filter_all),
-                    isSelected = uiState.selectedFilter == SearchFilter.ALL && uiState.selectedDateMillis == null,
-                    onClick = {
-                        haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
-                        viewModel.onFilterSelect(SearchFilter.ALL)
-                        viewModel.onClearDateFilter()
-                    }
-                )
-
-                SearchFilterChipItem(
-                    label = stringResource(R.string.search_filter_tags),
-                    icon = Icons.Filled.Tag,
-                    isSelected = uiState.selectedFilter == SearchFilter.TAGS,
-                    onClick = {
-                        haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
-                        viewModel.onFilterSelect(SearchFilter.TAGS)
-                    }
-                )
-
-                SearchFilterChipItem(
-                    label = stringResource(R.string.search_filter_albums),
-                    icon = Icons.Filled.Folder,
-                    isSelected = uiState.selectedFilter == SearchFilter.ALBUMS,
-                    onClick = {
-                        haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
-                        viewModel.onFilterSelect(SearchFilter.ALBUMS)
-                    }
-                )
-
-                SearchFilterChipItem(
-                    label = stringResource(R.string.search_filter_photos),
-                    icon = Icons.Filled.Image,
-                    isSelected = uiState.selectedFilter == SearchFilter.PHOTOS,
-                    onClick = {
-                        haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
-                        viewModel.onFilterSelect(SearchFilter.PHOTOS)
-                    }
-                )
-
-                SearchFilterChipItem(
-                    label = stringResource(R.string.search_filter_videos),
-                    icon = Icons.Filled.Videocam,
-                    isSelected = uiState.selectedFilter == SearchFilter.VIDEOS,
-                    onClick = {
-                        haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
-                        viewModel.onFilterSelect(SearchFilter.VIDEOS)
-                    }
-                )
-
-                // Chip de Fecha con indicador de fecha activa
-                val dateLabel = if (uiState.selectedDateMillis != null) {
-                    val date = Date(uiState.selectedDateMillis!!)
-                    SimpleDateFormat("d MMM yyyy", Locale.getDefault()).format(date)
-                } else {
-                    stringResource(R.string.search_filter_date)
-                }
-
-                FilterChip(
-                    selected = uiState.selectedDateMillis != null,
-                    onClick = {
-                        haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
-                        viewModel.onFilterSelect(SearchFilter.DATE)
-                    },
-                    label = { Text(text = dateLabel) },
-                    leadingIcon = {
-                        Icon(
-                            imageVector = Icons.Filled.DateRange,
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp)
-                        )
-                    },
-                    trailingIcon = if (uiState.selectedDateMillis != null) {
-                        {
-                            Icon(
-                                imageVector = Icons.Filled.Close,
-                                contentDescription = stringResource(R.string.search_clear_date_filter),
-                                modifier = Modifier
-                                    .size(16.dp)
-                                    .clickable {
-                                        haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
-                                        viewModel.onClearDateFilter()
-                                    }
-                            )
-                        }
-                    } else null,
-                    shape = RoundedCornerShape(12.dp),
-                    colors = FilterChipDefaults.filterChipColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                        selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                        selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                        selectedLeadingIconColor = MaterialTheme.colorScheme.onPrimaryContainer
-                    )
+            // 2. Grupo Conectado de Filtros con FlowRow M3 Expressive (sin bordes)
+            val filterItems = remember {
+                listOf(
+                    SearchFilter.ALL,
+                    SearchFilter.FAVORITES,
+                    SearchFilter.PHOTOS,
+                    SearchFilter.VIDEOS,
+                    SearchFilter.ALBUMS,
+                    SearchFilter.TAGS,
+                    SearchFilter.DATE
                 )
             }
 
-            // 3. Contenido de Resultados / Bóveda / Sugerencias
+            val allFilterLabel = stringResource(R.string.search_filter_all)
+            val favoritesFilterLabel = stringResource(R.string.search_filter_favorites)
+            val photosFilterLabel = stringResource(R.string.search_filter_photos)
+            val videosFilterLabel = stringResource(R.string.search_filter_videos)
+            val albumsFilterLabel = stringResource(R.string.search_filter_albums)
+            val tagsFilterLabel = stringResource(R.string.search_filter_tags)
+            val dateFilterLabel = stringResource(R.string.search_filter_date)
+
+            val formattedDateLabel = remember(uiState.selectedDateMillis) {
+                if (uiState.selectedDateMillis != null) {
+                    val date = Date(uiState.selectedDateMillis!!)
+                    SimpleDateFormat("d MMM yyyy", Locale.getDefault()).format(date)
+                } else null
+            }
+
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 4.dp)
+            ) {
+                NierikaConnectedFlowButtonGroup(
+                    items = filterItems,
+                    isSelected = { filter ->
+                        when (filter) {
+                            SearchFilter.ALL -> uiState.selectedFilter == SearchFilter.ALL && uiState.selectedDateMillis == null
+                            SearchFilter.DATE -> uiState.selectedDateMillis != null || uiState.selectedFilter == SearchFilter.DATE
+                            else -> uiState.selectedFilter == filter
+                        }
+                    },
+                    onItemSelected = { filter ->
+                        haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                        when (filter) {
+                            SearchFilter.ALL -> {
+                                viewModel.onFilterSelect(SearchFilter.ALL)
+                                viewModel.onClearDateFilter()
+                            }
+                            SearchFilter.DATE -> {
+                                viewModel.onFilterSelect(SearchFilter.DATE)
+                            }
+                            else -> {
+                                viewModel.onFilterSelect(filter)
+                            }
+                        }
+                    },
+                    labelProvider = { filter ->
+                        when (filter) {
+                            SearchFilter.ALL -> allFilterLabel
+                            SearchFilter.FAVORITES -> favoritesFilterLabel
+                            SearchFilter.PHOTOS -> photosFilterLabel
+                            SearchFilter.VIDEOS -> videosFilterLabel
+                            SearchFilter.ALBUMS -> albumsFilterLabel
+                            SearchFilter.TAGS -> tagsFilterLabel
+                            SearchFilter.DATE -> formattedDateLabel ?: dateFilterLabel
+                        }
+                    },
+                    iconProvider = { filter ->
+                        when (filter) {
+                            SearchFilter.ALL -> null
+                            SearchFilter.FAVORITES -> NierikaIcons.Favorite
+                            SearchFilter.PHOTOS -> NierikaIcons.Image
+                            SearchFilter.VIDEOS -> NierikaIcons.Videocam
+                            SearchFilter.ALBUMS -> NierikaIcons.Folder
+                            SearchFilter.TAGS -> NierikaIcons.Tag
+                            SearchFilter.DATE -> NierikaIcons.DateRange
+                        }
+                    },
+                    trailingIconProvider = { filter ->
+                        if (filter == SearchFilter.DATE && uiState.selectedDateMillis != null) {
+                            NierikaIcons.Close
+                        } else null
+                    },
+                    onTrailingIconClick = { filter ->
+                        if (filter == SearchFilter.DATE) {
+                            haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                            viewModel.onClearDateFilter()
+                        }
+                    },
+                    contentPadding = PaddingValues(vertical = 7.dp, horizontal = 12.dp),
+                    fontSize = 13.sp,
+                    iconSize = 16.dp
+                )
+            }
+
+            // 3. Contenido de Resultados / Bóveda / Resumen Inicial
             if (uiState.isVaultTriggerMatch) {
                 // Tarjeta de Disparador Discreto de la Bóveda Oculta
                 Column(
@@ -442,65 +421,27 @@ fun SearchFullScreen(
                         }
                     )
                 }
-            } else if (!uiState.isSearching && uiState.availableTags.isNotEmpty()) {
-                // Estado inicial: Sugerencias de Tags con 1 solo toque
-                Column(
+            } else if (!uiState.isSearching) {
+                // Estado inicial con categorías, álbumes destacados y sugerencias
+                SearchInitialOverview(
+                    uiState = uiState,
+                    onFilterSelect = { filter ->
+                        haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                        viewModel.onFilterSelect(filter)
+                    },
+                    onAlbumClick = { album ->
+                        haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                        onAlbumClick(album)
+                    },
+                    onTagSelect = { tag ->
+                        haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                        searchQueryState.setTextAndPlaceCursorAtEnd("#$tag")
+                        viewModel.onTagSelect(tag)
+                    },
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 20.dp, vertical = 16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.Tag,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(20.dp)
-                        )
-                        Text(
-                            text = stringResource(R.string.search_recent_suggestions),
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onBackground
-                        )
-                    }
-
-                    androidx.compose.foundation.layout.FlowRow(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        uiState.availableTags.forEach { tag ->
-                            Row(
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(12.dp))
-                                    .border(
-                                        width = 1.dp,
-                                        color = MaterialTheme.colorScheme.outlineVariant,
-                                        shape = RoundedCornerShape(12.dp)
-                                    )
-                                    .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                                    .clickable {
-                                        haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
-                                        viewModel.onTagSelect(tag)
-                                    }
-                                    .padding(horizontal = 12.dp, vertical = 8.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)
-                            ) {
-                                Text(
-                                    text = "#$tag",
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    fontWeight = FontWeight.Medium,
-                                    color = MaterialTheme.colorScheme.onSurface
-                                )
-                            }
-                        }
-                    }
-                }
+                        .weight(1f)
+                )
             } else if (uiState.isSearching && uiState.matchingAlbums.isEmpty() && uiState.matchingMedia.isEmpty()) {
                 // Estado sin resultados
                 Box(
@@ -522,7 +463,7 @@ fun SearchFullScreen(
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
-                                imageVector = Icons.Filled.SearchOff,
+                                painter = painterResource(NierikaIcons.SearchOff),
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.size(36.dp)
@@ -545,7 +486,18 @@ fun SearchFullScreen(
                 }
             } else {
                 // Retícula Unificada de Resultados
+                val searchGridState = rememberLazyGridState()
+                SyncLazyGridWithTransitionTracker(gridState = searchGridState) { activeKey ->
+                    val mediaIdx = uiState.matchingMedia.indexOfFirst { it.uri == activeKey }
+                    if (mediaIdx != -1) {
+                        val headerOffset = (if (uiState.matchingAlbums.isNotEmpty()) 1 else 0) + 1
+                        headerOffset + mediaIdx
+                    } else {
+                        -1
+                    }
+                }
                 LazyVerticalGrid(
+                    state = searchGridState,
                     columns = GridCells.Fixed(3),
                     modifier = Modifier
                         .fillMaxWidth()
@@ -653,45 +605,36 @@ fun SearchFullScreen(
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
 
-                        OutlinedTextField(
-                            value = vaultPinInput,
-                            onValueChange = { vaultPinInput = it },
-                            label = { Text(text = stringResource(R.string.vault_pin_hint)) },
-                            visualTransformation = PasswordVisualTransformation(),
-                            singleLine = true,
-                            modifier = Modifier.fillMaxWidth()
+                        NierikaSecurePinField(
+                            state = vaultPinState,
+                            label = stringResource(R.string.vault_pin_hint),
+                            isError = vaultPinError != null,
+                            imeAction = ImeAction.Next
                         )
 
-                        OutlinedTextField(
-                            value = vaultConfirmPinInput,
-                            onValueChange = { vaultConfirmPinInput = it },
-                            label = { Text(text = stringResource(R.string.vault_pin_confirm_hint)) },
-                            visualTransformation = PasswordVisualTransformation(),
-                            singleLine = true,
-                            modifier = Modifier.fillMaxWidth()
+                        NierikaSecurePinField(
+                            state = vaultConfirmPinState,
+                            label = stringResource(R.string.vault_pin_confirm_hint),
+                            isError = vaultPinError != null,
+                            errorMessage = vaultPinError,
+                            imeAction = ImeAction.Done
                         )
-
-                        if (vaultPinError != null) {
-                            Text(
-                                text = vaultPinError ?: "",
-                                color = MaterialTheme.colorScheme.error,
-                                style = MaterialTheme.typography.bodySmall
-                            )
-                        }
                     }
                 },
                 confirmButton = {
                     Button(
                         onClick = {
+                            val pin = vaultPinState.text.toString().trim()
+                            val confirmPin = vaultConfirmPinState.text.toString().trim()
                             when {
-                                vaultPinInput.trim().length < 4 -> {
+                                pin.length < 4 -> {
                                     vaultPinError = context.getString(R.string.vault_pin_invalid)
                                 }
-                                vaultPinInput.trim() != vaultConfirmPinInput.trim() -> {
+                                pin != confirmPin -> {
                                     vaultPinError = context.getString(R.string.vault_pin_mismatch)
                                 }
                                 else -> {
-                                    viewModel.setVaultPin(vaultPinInput.trim())
+                                    viewModel.setVaultPin(pin)
                                     isVaultSetupDialogVisible = false
                                     onNavigateToVault()
                                 }
@@ -726,29 +669,20 @@ fun SearchFullScreen(
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
 
-                        OutlinedTextField(
-                            value = vaultPinInput,
-                            onValueChange = { vaultPinInput = it },
-                            label = { Text(text = stringResource(R.string.vault_pin_hint)) },
-                            visualTransformation = PasswordVisualTransformation(),
-                            singleLine = true,
-                            modifier = Modifier.fillMaxWidth()
+                        NierikaSecurePinField(
+                            state = vaultPinState,
+                            label = stringResource(R.string.vault_pin_hint),
+                            isError = vaultPinError != null,
+                            errorMessage = vaultPinError,
+                            imeAction = ImeAction.Done
                         )
-
-                        if (vaultPinError != null) {
-                            Text(
-                                text = vaultPinError ?: "",
-                                color = MaterialTheme.colorScheme.error,
-                                style = MaterialTheme.typography.bodySmall
-                            )
-                        }
                     }
                 },
                 confirmButton = {
                     Button(
                         onClick = {
                             coroutineScope.launch {
-                                val isCorrect = viewModel.verifyVaultPin(vaultPinInput.trim())
+                                val isCorrect = viewModel.verifyVaultPin(vaultPinState.text.toString().trim())
                                 if (isCorrect) {
                                     isVaultUnlockDialogVisible = false
                                     onNavigateToVault()
@@ -772,38 +706,237 @@ fun SearchFullScreen(
 }
 
 /**
- * Chip individual con estilo Material 3 Expressive para filtros rápidos.
+ * Mosaico interactivo de categoría para la pantalla de búsqueda con estilo Material 3 Expressive.
+ * Centraliza contenedor elevado surfaceContainerHigh, icono semántico y contador dinámico.
  */
 @Composable
-private fun SearchFilterChipItem(
+private fun CategorySearchTile(
     label: String,
-    isSelected: Boolean,
+    count: Int,
+    @DrawableRes icon: Int,
+    iconTint: Color,
     onClick: () -> Unit,
-    icon: ImageVector? = null,
     modifier: Modifier = Modifier
 ) {
-    FilterChip(
-        selected = isSelected,
-        onClick = onClick,
-        label = { Text(text = label) },
-        leadingIcon = if (icon != null) {
-            {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp)
+    val haptic = LocalHapticFeedback.current
+
+    Surface(
+        onClick = {
+            haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
+            onClick()
+        },
+        shape = RoundedCornerShape(16.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        modifier = modifier
+            .defaultMinSize(minHeight = 64.dp)
+            .clip(RoundedCornerShape(16.dp))
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            Icon(
+                painter = painterResource(icon),
+                contentDescription = null,
+                tint = iconTint,
+                modifier = Modifier.size(24.dp)
+            )
+
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.Center
+            ) {
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = "$count",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
-        } else null,
-        shape = RoundedCornerShape(12.dp),
-        colors = FilterChipDefaults.filterChipColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-            selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-            selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
-            selectedLeadingIconColor = MaterialTheme.colorScheme.onPrimaryContainer
-        ),
+        }
+    }
+}
+
+/**
+ * Vista de resumen inicial cuando no hay búsqueda activa ni consultas de texto.
+ * Despliega mosaicos de acceso rápido por categoría, carrusel de álbumes principales
+ * y sugerencias de etiquetas disponibles sin bordes perimetrales.
+ */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
+private fun SearchInitialOverview(
+    uiState: SearchUiState,
+    onFilterSelect: (SearchFilter) -> Unit,
+    onAlbumClick: (Album) -> Unit,
+    onTagSelect: (String) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val haptic = LocalHapticFeedback.current
+
+    Column(
         modifier = modifier
-    )
+            .fillMaxWidth()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(20.dp)
+    ) {
+        // 1. Mosaico de Categorías Rápidas
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Text(
+                text = stringResource(R.string.search_section_categories),
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.primary
+            )
+
+            Grid(
+                config = {
+                    val cols = if (constraints.maxWidth >= 560.dp.roundToPx()) 4 else 2
+                    repeat(cols) { column(1.fr) }
+                    flow = GridFlow.Row
+                    gap(10.dp)
+                },
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                CategorySearchTile(
+                    label = stringResource(R.string.category_favorites),
+                    count = uiState.favoritesCount,
+                    icon = NierikaIcons.Favorite,
+                    iconTint = MaterialTheme.colorScheme.primary,
+                    onClick = { onFilterSelect(SearchFilter.FAVORITES) },
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                CategorySearchTile(
+                    label = stringResource(R.string.category_videos),
+                    count = uiState.videosCount,
+                    icon = NierikaIcons.Videocam,
+                    iconTint = MaterialTheme.colorScheme.primary,
+                    onClick = { onFilterSelect(SearchFilter.VIDEOS) },
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                CategorySearchTile(
+                    label = stringResource(R.string.search_filter_photos),
+                    count = uiState.photosCount,
+                    icon = NierikaIcons.Image,
+                    iconTint = MaterialTheme.colorScheme.primary,
+                    onClick = { onFilterSelect(SearchFilter.PHOTOS) },
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                CategorySearchTile(
+                    label = stringResource(R.string.search_filter_albums),
+                    count = uiState.initialAlbums.size,
+                    icon = NierikaIcons.Folder,
+                    iconTint = MaterialTheme.colorScheme.primary,
+                    onClick = { onFilterSelect(SearchFilter.ALBUMS) },
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+        }
+
+        // 2. Carrusel Horizontal de Álbumes Destacados
+        if (uiState.initialAlbums.isNotEmpty()) {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Text(
+                    text = stringResource(R.string.search_section_albums),
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.primary
+                )
+
+                LazyRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    items(
+                        items = uiState.initialAlbums,
+                        key = { it.id },
+                        contentType = { "album_card" }
+                    ) { album ->
+                        AlbumSearchCard(
+                            album = album,
+                            onClick = { onAlbumClick(album) }
+                        )
+                    }
+                }
+            }
+        }
+
+        // 3. Sugerencias de Etiquetas
+        if (uiState.availableTags.isNotEmpty()) {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Icon(
+                        painter = painterResource(NierikaIcons.Tag),
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Text(
+                        text = stringResource(R.string.search_recent_suggestions),
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
+
+                androidx.compose.foundation.layout.FlowRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    uiState.availableTags.forEach { tag ->
+                        key(tag) {
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                                    .clickable {
+                                        haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                                        onTagSelect(tag)
+                                    }
+                                    .padding(horizontal = 14.dp, vertical = 8.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = "#$tag",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    fontWeight = FontWeight.Medium,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(32.dp))
+    }
 }
 
 /**
@@ -840,7 +973,7 @@ private fun AlbumSearchCard(
                     )
                 } else {
                     Icon(
-                        imageVector = Icons.Filled.Folder,
+                        painter = painterResource(NierikaIcons.Folder),
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(36.dp)
@@ -891,20 +1024,12 @@ private fun VaultSearchTriggerCard(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            Box(
-                modifier = Modifier
-                    .size(48.dp)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.primaryContainer),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = Icons.Filled.Lock,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                    modifier = Modifier.size(24.dp)
-                )
-            }
+            Icon(
+                painter = painterResource(NierikaIcons.Lock),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(24.dp)
+            )
 
             Column(modifier = Modifier.weight(1f)) {
                 Text(

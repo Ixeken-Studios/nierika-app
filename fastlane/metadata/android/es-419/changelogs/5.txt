@@ -1,0 +1,7 @@
+Nierika 1.1.0
+• Retículas 3x3–5x5 y Comfy por día/semana/mes/año + selección por arrastre.
+• Álbumes en lista/columnas y orden manual, fecha, cantidad o nombre.
+• Paletas Tonal Spot, Expresiva, Fidelidad, Monocromática y Negro Puro OLED.
+• Transiciones desde retícula, 4 barras de navegación y 3 modos de movimiento.
+• Reproductor M3 Expressive con 3 barras de progreso y scrubbing preciso.
+• OCR offline, exportación GIF y marcos Pixel/Fold en PNG transparente.

@@ -12,13 +12,16 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
@@ -26,7 +29,10 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.unit.IntSize
+import com.ixeken.nierika.core.designsystem.theme.MotionStyle
+import com.ixeken.nierika.core.designsystem.theme.motionStyle
 import com.ixeken.nierika.core.designsystem.theme.nierikaMotionScheme
+import com.ixeken.nierika.core.designsystem.theme.tokens.tokens
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -43,6 +49,7 @@ import kotlinx.coroutines.launch
 fun ZoomableMediaContainer(
     modifier: Modifier = Modifier,
     isCurrentPage: Boolean = true,
+    resetZoom: Boolean = false,
     onToggleControls: () -> Unit,
     onZoomStateChanged: (Boolean) -> Unit,
     onDismiss: () -> Unit,
@@ -51,6 +58,8 @@ fun ZoomableMediaContainer(
     content: @Composable BoxScope.(graphicsModifier: Modifier) -> Unit
 ) {
     val motionScheme = MaterialTheme.nierikaMotionScheme
+    val motionStyle = MaterialTheme.motionStyle
+    val microTokens = MaterialTheme.tokens.microMotion
     val coroutineScope = rememberCoroutineScope()
     val viewConfig = LocalViewConfiguration.current
     val haptic = LocalHapticFeedback.current
@@ -59,12 +68,31 @@ fun ZoomableMediaContainer(
     val offsetAnim = remember { Animatable(Offset.Zero, Offset.VectorConverter) }
     var containerSize by remember { mutableStateOf(IntSize.Zero) }
 
-    // Restablecer transformaciones inmediatamente al cambiar de elemento en el visor
-    LaunchedEffect(isCurrentPage) {
-        if (!isCurrentPage && (scaleAnim.value != 1f || offsetAnim.value != Offset.Zero)) {
-            scaleAnim.snapTo(1f)
-            offsetAnim.snapTo(Offset.Zero)
-            onZoomStateChanged(false)
+    // Reticula de enfoque de 4 esquinas convergente en doble toque sin asignaciones en DrawScope
+    var reticleCenter by remember { mutableStateOf<Offset?>(null) }
+    var reticleTrigger by remember { mutableIntStateOf(0) }
+    val reticleProgress = remember { Animatable(0f) }
+
+    LaunchedEffect(reticleTrigger) {
+        if (reticleTrigger > 0 && motionStyle != MotionStyle.REDUCED) {
+            reticleProgress.snapTo(0.01f)
+            reticleProgress.animateTo(1f, animationSpec = motionScheme.defaultSpatialSpec())
+            reticleProgress.snapTo(0f)
+        }
+    }
+
+    // Restablecer transformaciones al cambiar de pagina o al activar OCR para mantener alineacion 1x
+    LaunchedEffect(isCurrentPage, resetZoom) {
+        if (scaleAnim.value != 1f || offsetAnim.value != Offset.Zero) {
+            if (!isCurrentPage) {
+                scaleAnim.snapTo(1f)
+                offsetAnim.snapTo(Offset.Zero)
+                onZoomStateChanged(false)
+            } else if (resetZoom) {
+                onZoomStateChanged(false)
+                launch { scaleAnim.animateTo(1f, motionScheme.fastSpatialSpec()) }
+                launch { offsetAnim.animateTo(Offset.Zero, motionScheme.fastSpatialSpec()) }
+            }
         }
     }
 
@@ -79,9 +107,36 @@ fun ZoomableMediaContainer(
         modifier = modifier
             .fillMaxSize()
             .onSizeChanged { containerSize = it }
+            .drawWithContent {
+                drawContent()
+                val center = reticleCenter ?: return@drawWithContent
+                val p = reticleProgress.value
+                if (p <= 0.005f || p >= 0.995f) return@drawWithContent
+
+                val half = (microTokens.reticleSize.toPx() * 0.5f) * (1.55f - 0.60f * p)
+                val arm = half * 0.42f
+                val strokeWidth = microTokens.reticleStroke.toPx() * (1f - 0.5f * p).coerceAtLeast(0.2f)
+                val reticleTint = microTokens.reticleColor.copy(alpha = (1f - p * p).coerceIn(0f, 1f))
+
+                val l = center.x - half
+                val r = center.x + half
+                val t = center.y - half
+                val b = center.y + half
+
+                drawLine(reticleTint, Offset(l, t + arm), Offset(l, t), strokeWidth, StrokeCap.Round)
+                drawLine(reticleTint, Offset(l, t), Offset(l + arm, t), strokeWidth, StrokeCap.Round)
+                drawLine(reticleTint, Offset(r - arm, t), Offset(r, t), strokeWidth, StrokeCap.Round)
+                drawLine(reticleTint, Offset(r, t), Offset(r, t + arm), strokeWidth, StrokeCap.Round)
+                drawLine(reticleTint, Offset(r, b - arm), Offset(r, b), strokeWidth, StrokeCap.Round)
+                drawLine(reticleTint, Offset(r, b), Offset(r - arm, b), strokeWidth, StrokeCap.Round)
+                drawLine(reticleTint, Offset(l + arm, b), Offset(l, b), strokeWidth, StrokeCap.Round)
+                drawLine(reticleTint, Offset(l, b), Offset(l, b - arm), strokeWidth, StrokeCap.Round)
+            }
             .pointerInput(Unit) {
                 detectTapGestures(
                     onDoubleTap = { tapOffset ->
+                        reticleCenter = tapOffset
+                        reticleTrigger++
                         coroutineScope.launch {
                             if (scaleAnim.value > 1.05f) {
                                 onZoomStateChanged(false)
@@ -162,7 +217,7 @@ fun ZoomableMediaContainer(
                                 } else 1f
 
                                 val minScaleAllowed = when {
-                                    (initialPinchScale ?: 1f) <= 1.05f -> 0.65f
+                                    initialPinchScale <= 1.05f -> 0.65f
                                     else -> 0.85f
                                 }
                                 val newScale = (scaleAnim.value * zoom).coerceIn(minScaleAllowed, 10.0f)
@@ -181,7 +236,7 @@ fun ZoomableMediaContainer(
                                     coroutineScope.launch { offsetAnim.snapTo(newOffset) }
                                 }
 
-                                if ((initialPinchScale ?: 1f) <= 1.05f && newScale < 0.85f && !hasTriggeredDismiss) {
+                                if (initialPinchScale <= 1.05f && newScale < 0.85f && !hasTriggeredDismiss) {
                                     hasTriggeredDismiss = true
                                     onDismiss()
                                 }
@@ -249,7 +304,7 @@ fun ZoomableMediaContainer(
                         }
                     }
 
-                    if (initialPinchScale != null && (initialPinchScale ?: 1f) <= 1.05f && scaleAnim.value < 0.90f && !hasTriggeredDismiss) {
+                    if (initialPinchScale != null && initialPinchScale <= 1.05f && scaleAnim.value < 0.90f && !hasTriggeredDismiss) {
                         hasTriggeredDismiss = true
                         onDismiss()
                     }

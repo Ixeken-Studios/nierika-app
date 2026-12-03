@@ -21,9 +21,18 @@
     <string name="filter_screenshots">Capturas</string>
     <string name="filter_capture_by_me">Tomadas por mí</string>
     <string name="options_layout">Diseño</string>
+    <string name="layout_grid_3">3x3</string>
+    <string name="layout_grid_4">4x4</string>
+    <string name="layout_grid_5">5x5</string>
     <string name="layout_day">Día</string>
     <string name="layout_month">Mes</string>
     <string name="layout_comfortable">Cómodo</string>
+    <string name="options_grouping">Agrupación</string>
+    <string name="grouping_day">Día</string>
+    <string name="grouping_week">Semana</string>
+    <string name="grouping_month">Mes</string>
+    <string name="grouping_year">Año</string>
+    <string name="grouping_week_format">Semana %1$d, %2$d</string>
     <string name="options_show_dates">Mostrar fechas</string>
     <string name="date_today">Hoy</string>
     <string name="date_yesterday">Ayer</string>
@@ -38,6 +47,8 @@
     <string name="action_add_album">Crear álbum</string>
     <string name="action_add_to_album">Agregar al álbum</string>
     <string name="action_search">Buscar</string>
+    <string name="action_collapse">Colapsar riel</string>
+    <string name="action_expand">Expandir riel</string>
     <string name="search_all_albums">Buscar en todos los álbumes</string>
     <string name="sort_last_modified">Última modificación</string>
     <string name="sort_date_created">Fecha de creación</string>
@@ -121,9 +132,23 @@
     <string name="action_flip_vertical">Voltear vertical</string>
     <string name="action_reset">Restablecer</string>
     <string name="editor_tool_crop">Recortar</string>
+    <string name="editor_tool_edit">Editar</string>
     <string name="editor_tool_adjust">Ajustar</string>
     <string name="editor_tool_canvas">Lienzo</string>
     <string name="editor_tool_markup">Marcado</string>
+    <string name="crop_action_rotate_90">90°</string>
+    <string name="crop_action_flip_h">Volteo H</string>
+    <string name="crop_action_flip_v">Volteo V</string>
+    <string name="crop_action_ratio">Formato</string>
+    <string name="crop_aspect_custom_short">Otro</string>
+    <string name="canvas_tab_device">Marco</string>
+    <string name="canvas_tab_x">X</string>
+    <string name="canvas_tab_y">Y</string>
+    <string name="canvas_tab_backdrop">Fondo</string>
+    <string name="canvas_tab_blur">Desenf.</string>
+    <string name="canvas_tab_color">Color</string>
+    <string name="markup_color">Color</string>
+    <string name="editor_save_options_cd">Opciones de guardado</string>
     <string name="editor_tool_draw">Dibujo</string>
     <string name="editor_tool_text">Texto</string>
     <string name="text_input_placeholder">Escribe algo…</string>
@@ -140,10 +165,20 @@
     <string name="draw_action_clear">Borrar todo</string>
     <string name="canvas_axis_x">Horizontal (X)</string>
     <string name="canvas_axis_y">Vertical (Y)</string>
-    <string name="canvas_bg_blur">Desenfoque</string>
+    <string name="canvas_bg_none">Ninguno</string>
+    <string name="canvas_bg_blur">Desenf.</string>
     <string name="canvas_bg_solid">Color</string>
     <string name="canvas_blur_radius">Intensidad de desenfoque</string>
     <string name="canvas_reset">Restablecer lienzo</string>
+    <string name="canvas_device_none">Ninguno</string>
+    <string name="canvas_device_pixel">Pixel</string>
+    <string name="canvas_device_fold">Fold</string>
+    <string name="canvas_device_portrait">Vertical</string>
+    <string name="canvas_device_landscape">Horizontal</string>
+    <string name="canvas_device_fit">Ajustar</string>
+    <string name="canvas_device_fill">Llenar</string>
+    <string name="canvas_device_finish_black">Negro</string>
+    <string name="canvas_device_finish_white">Blanco</string>
 
     <!-- Editor de Video -->
     <string name="video_tool_trim">Recortar</string>
@@ -157,6 +192,24 @@
     <string name="video_export_cancel">Cancelar</string>
     <string name="video_export_success">Video exportado correctamente</string>
     <string name="video_export_error">No se pudo exportar el video</string>
+    <string name="image_export_error">No se pudo guardar la imagen</string>
+    <string name="editor_export_gif_action">Exportar como GIF</string>
+    <string name="editor_export_gif_title">Exportando GIF</string>
+    <string name="editor_export_gif_sheet_title">Exportar como GIF</string>
+    <string name="editor_export_gif_fps">Fluidez</string>
+    <string name="editor_export_gif_fps_10">10 FPS</string>
+    <string name="editor_export_gif_fps_15">15 FPS</string>
+    <string name="editor_export_gif_resolution">Resolución</string>
+    <string name="editor_export_gif_res_360">360p</string>
+    <string name="editor_export_gif_res_480">480p</string>
+    <string name="editor_export_gif_clip_range">Duración</string>
+    <string name="editor_export_gif_clip_trim">Recorte (%1$s)</string>
+    <string name="editor_export_gif_clip_5s">5 s desde aquí</string>
+    <string name="editor_export_gif_confirm">Crear GIF</string>
+    <string name="editor_export_gif_error">No se pudo exportar el GIF</string>
+    <string name="editor_capture_frame_action">Guardar fotograma</string>
+    <string name="editor_capture_frame_saved">Fotograma guardado en galería</string>
+    <string name="editor_capture_frame_error">No se pudo guardar el fotograma</string>
 
     <!-- Ajustes de Color e Imagen -->
     <string name="adjust_brightness">Brillo</string>
@@ -166,6 +219,13 @@
     <string name="adjust_shadows">Sombras</string>
     <string name="adjust_temperature">Calidez</string>
     <string name="adjust_reset_all">Restablecer ajustes</string>
+    <string name="editor_action_compare">Comparar original</string>
+    <string name="editor_original_badge">Original</string>
+    <string name="video_speed_025">0.25x</string>
+    <string name="video_speed_05">0.5x</string>
+    <string name="video_speed_1">1x</string>
+    <string name="video_speed_2">2x</string>
+    <string name="video_speed_4">4x</string>
 
     <!-- Menú Más Opciones -->
     <string name="menu_copy_to_clipboard">Copiar al portapapeles</string>
@@ -174,6 +234,8 @@
     <string name="menu_remove_exif">Quitar detalles de la foto</string>
     <string name="menu_add_to">Agregar a</string>
     <string name="menu_open_with">Abrir con</string>
+    <string name="menu_set_as_wallpaper">Usar como fondo de pantalla</string>
+    <string name="wallpaper_set_error">No se pudo abrir el selector de fondo</string>
     <string name="menu_save_frame">Guardar fotograma</string>
     <string name="video_frame_saved_success">Fotograma guardado</string>
     <string name="video_frame_save_error">No se pudo guardar el fotograma</string>
@@ -198,6 +260,9 @@
     <string name="info_label_title">Nombre del archivo</string>
     <string name="info_path_title">Ruta</string>
     <string name="info_dimensions_title">Dimensiones</string>
+    <string name="info_location_title">Ubicación</string>
+    <string name="action_copy_path">Copiar ruta</string>
+    <string name="path_copied_to_clipboard">Ruta copiada</string>
     <string name="info_metadata_title">Detalles completos</string>
     <string name="info_metadata_subtitle">Metadatos</string>
     <string name="dialog_rename_title">Cambiar nombre</string>
@@ -210,6 +275,10 @@
     <string name="exif_camera_and_capture">Cámara y captura</string>
     <string name="exif_flash_fired">Con flash</string>
     <string name="exif_flash_off">Sin flash</string>
+    <string name="exif_aperture_label">Apertura</string>
+    <string name="exif_shutter_label">Obturación</string>
+    <string name="exif_focal_label">Focal</string>
+    <string name="exif_iso_label">ISO</string>
     <string name="exif_location_altitude">%1$.1f m de altitud</string>
     <string name="info_tags_title">Tags</string>
     <string name="info_no_tags">Sin tags</string>
@@ -228,14 +297,16 @@
 
     <!-- Pantalla de Ajustes -->
     <string name="settings_title">Ajustes</string>
-    <string name="settings_section_preferences">Preferencias</string>
+    <string name="settings_section_customization">Personalización</string>
+    <string name="settings_section_privacy_app">Aplicación y privacidad</string>
     <string name="settings_language_title">Idioma</string>
     <string name="settings_language_subtitle">Elige el idioma de la app</string>
-    <string name="settings_appearance_title">Apariencia</string>
-    <string name="settings_appearance_subtitle">Tema, tipografía, colores y diseño</string>
-    <string name="settings_display_title">Visualización</string>
-    <string name="settings_display_subtitle">Carrusel de miniaturas y confirmaciones</string>
-    <string name="settings_photo_view_header">Vista de fotos</string>
+    <string name="settings_appearance_title">Tema y tipografía</string>
+    <string name="settings_appearance_subtitle">Modo de tema, colores, paleta y fuente</string>
+    <string name="settings_interface_effects_title">Interfaz y efectos</string>
+    <string name="settings_interface_effects_subtitle">Barra de navegación, movimiento y desenfoque</string>
+    <string name="settings_gallery_viewer_title">Galería y visor</string>
+    <string name="settings_gallery_viewer_subtitle">Cabecera, insignias, papelera y reproductor</string>
     <string name="settings_thumbnail_carousel_title">Carrusel de miniaturas</string>
     <string name="settings_thumbnail_carousel_subtitle">Muestra miniaturas en la parte inferior del visor</string>
     <string name="settings_delete_confirmation_title">Confirmar al eliminar</string>
@@ -255,7 +326,7 @@
     <string name="settings_app_icon_title">Icono y nombre de la app</string>
     <string name="settings_app_icon_subtitle">Personaliza el icono y nombre en la pantalla de inicio</string>
     <string name="settings_customize_icon_button">Cambiar icono y nombre</string>
-    <string name="settings_system_data_header">Sistema y datos</string>
+    <string name="settings_system_data_header">Permisos y privacidad</string>
     <string name="settings_permissions_title">Permisos</string>
     <string name="settings_permissions_subtitle">Permisos de fotos y almacenamiento</string>
     <string name="settings_privacy_info_title">Información de privacidad</string>
@@ -349,21 +420,29 @@
     <!-- Apariencia -->
     <string name="appearance_section_theming">Temas</string>
     <string name="appearance_theme_selection_title">Selección de tema</string>
-    <string name="appearance_theme_selection_subtitle">Elige la paleta de colores</string>
-    <string name="appearance_dynamic_color_title">Color dinámico</string>
-    <string name="appearance_dynamic_color_subtitle">Colores del fondo de pantalla (desactiva temas)</string>
+    <string name="appearance_theme_selection_subtitle">Colores, fondo de pantalla y grafito</string>
+    <string name="appearance_theme_selection_disabled_monochrome">Controlado por la paleta Monocromo</string>
+    <string name="appearance_palette_style_title">Estilo de paleta</string>
+    <string name="appearance_palette_style_subtitle">Variación de contraste y distribución tonal</string>
+    <string name="appearance_pure_black_title">Negro puro</string>
+    <string name="appearance_pure_black_subtitle">Fondo negro absoluto para pantallas OLED en modo oscuro</string>
     <string name="appearance_section_font_style">Tipografía</string>
     <string name="appearance_font_selection_title">Fuente tipográfica</string>
     <string name="appearance_font_selection_subtitle">Elige la tipografía de la app</string>
     <string name="appearance_font_size_title">Tamaño de letra</string>
     <string name="appearance_font_size_subtitle">Ajusta el tamaño del texto</string>
-    <string name="appearance_section_layout_nav">Diseño y navegación</string>
-    <string name="appearance_dark_theme_title">Modo oscuro</string>
-    <string name="appearance_dark_theme_subtitle">Fondo oscuro y alto contraste</string>
+    <string name="font_scale_very_small">Muy pequeña</string>
+    <string name="font_scale_small">Pequeña</string>
+    <string name="font_scale_default">Predeterminada</string>
+    <string name="font_scale_large">Grande</string>
+    <string name="font_scale_very_large">Muy grande</string>
+    <string name="appearance_theme_mode_title">Modo de tema</string>
+    <string name="appearance_theme_mode_subtitle">Seguir al sistema o elegir tema claro u oscuro</string>
+    <string name="theme_mode_system">Sistema</string>
+    <string name="theme_mode_light">Claro</string>
+    <string name="theme_mode_dark">Oscuro</string>
     <string name="appearance_album_buttons_location_title">Posición de accesos directos</string>
     <string name="appearance_album_buttons_location_subtitle">Posición de accesos directos en Colecciones</string>
-    <string name="appearance_floating_tab_bar_title">Barra de navegación flotante</string>
-    <string name="appearance_floating_tab_bar_subtitle">Barra tipo píldora o anclada al borde inferior</string>
     <string name="settings_show_app_logo_title">Logo en la barra superior</string>
     <string name="settings_show_app_logo_subtitle">Muestra el isotipo junto a los títulos</string>
     <string name="settings_split_media_count_title">Conteo detallado de fotos y videos</string>
@@ -388,11 +467,27 @@
     <string name="font_system_font">Fuente del sistema</string>
     <string name="theme_bs_title">Selección de tema</string>
     <string name="theme_bs_subtitle">Elige la paleta de colores</string>
+    <string name="theme_name_dynamic">Dinámico</string>
+    <string name="theme_name_monochrome">Grafito</string>
+    <string name="theme_name_pink">Rosa</string>
+    <string name="theme_name_rose">Carmín</string>
+    <string name="theme_name_red">Rojo</string>
+    <string name="theme_name_orange">Naranja</string>
+    <string name="theme_name_yellow">Amarillo</string>
+    <string name="theme_name_chartreuse">Lima</string>
+    <string name="theme_name_green">Verde</string>
+    <string name="theme_name_teal">Turquesa</string>
+    <string name="theme_name_cyan">Cian</string>
+    <string name="theme_name_blue">Azul</string>
+    <string name="theme_name_indigo">Índigo</string>
+    <string name="theme_name_purple">Púrpura</string>
+    <string name="theme_dynamic_subtitle">Fondo</string>
+    <string name="theme_monochrome_subtitle">Neutro</string>
     <string name="location_top">Arriba</string>
     <string name="location_bottom">Abajo</string>
 
     <!-- Acerca de -->
-    <string name="about_version">v1.0</string>
+    <string name="about_version">v1.1.0</string>
     <string name="about_section_information">Información</string>
     <string name="about_view_source_code_title">Ver código fuente</string>
     <string name="about_release_notes_title">Notas de la versión</string>
@@ -412,6 +507,9 @@
     <string name="update_new_version_dialog_title">Nueva versión disponible</string>
     <string name="update_new_version_desc">La versión %1$s está disponible en GitHub Releases.</string>
     <string name="update_new_version_action_view">Ver versión</string>
+    <string name="update_new_version_skip_checkbox">Omitir esta versión</string>
+    <string name="update_available_subtitle">Versión %1$s disponible</string>
+    <string name="action_retry">Reintentar</string>
     <string name="update_dialog_up_to_date_title">Tienes la última versión</string>
     <string name="update_dialog_up_to_date_desc">Nierika está actualizada con la versión más reciente (%1$s).</string>
     <string name="update_dialog_future_version_title">Viajero del tiempo detectado</string>
@@ -441,6 +539,28 @@
     <string name="release_notes_feature_vault_desc">Espacio privado y protegido para ocultar fotos y videos con PIN y autenticación biométrica.</string>
     <string name="release_notes_feature_canvas_title">Expansión de Lienzo y Edición</string>
     <string name="release_notes_feature_canvas_desc">Expande el lienzo de tus fotos a otras proporciones con bordes desenfocados o de color, junto a un completo set de edición.</string>
+    <string name="release_notes_v11_header">Versión 1.1</string>
+    <string name="release_notes_v11_tag">Más reciente</string>
+    <string name="release_notes_v11_grid_title">Diseños de retícula y agrupación</string>
+    <string name="release_notes_v11_grid_desc">Elige entre densidades de 3x3, 4x4, 5x5 o Comfy, con agrupamiento temporal independiente por día, semana, mes o año.</string>
+    <string name="release_notes_v11_palette_title">Nuevos estilos de paleta</string>
+    <string name="release_notes_v11_palette_desc">Elige entre 3 tipos de paletas: Tonal Spot clásico, Expresivo con fondos pastel y noche, o Fidelidad fiel a tu color.</string>
+    <string name="release_notes_v11_motion_title">Nuevas animaciones de fotos</string>
+    <string name="release_notes_v11_motion_desc">Las fotos ahora se abren desde su lugar exacto en la cuadrícula y regresan a él al cerrarlas.</string>
+    <string name="release_notes_v11_player_title">Nuevo reproductor de video</string>
+    <string name="release_notes_v11_player_desc">Controles y aspecto renovados, más cercanos a Material 3 Expressive, con desplazamiento de precisión.</string>
+    <string name="release_notes_v11_custom_title">Más personalización</string>
+    <string name="release_notes_v11_custom_desc">Un nuevo estilo de barra de navegación y estilos seleccionables para el slider del reproductor.</string>
+    <string name="release_notes_v11_collections_title">Vistas y orden en colecciones</string>
+    <string name="release_notes_v11_collections_desc">Elige entre vista de lista o distintas columnas para tus álbumes y ordénalos por fecha, cantidad o nombre.</string>
+    <string name="release_notes_v11_fixes_title">Correcciones y mejoras</string>
+    <string name="release_notes_v11_fixes_desc">Animaciones del sistema más fluidas, mejor comportamiento en algunas funciones y optimizaciones de rendimiento.</string>
+    <string name="whats_new_dialog_title">Novedades en %1$s</string>
+    <string name="whats_new_action_history">Ver historial</string>
+    <string name="whats_new_v11_summary_grid">Retículas 3x3 a Comfy con agrupación independiente por fecha</string>
+    <string name="whats_new_v11_summary_theme">Paletas Tonal Spot, Expresiva y Fidelidad con transiciones fluidas</string>
+    <string name="whats_new_v11_summary_player">Reproductor de video M3 Expressive con desplazamiento de precisión</string>
+    <string name="whats_new_v11_summary_collections">Vista en lista o columnas y orden flexible en colecciones</string>
 
     <!-- Formulario de Álbum -->
     <string name="album_form_new_title">Nuevo álbum</string>
@@ -457,6 +577,9 @@
     <string name="album_form_badge_cover">Portada</string>
     <string name="tooltip_set_as_cover">Usar como portada del álbum</string>
     <string name="album_form_add_photo">Agregar foto</string>
+    <string name="album_form_add_media">Agregar multimedia</string>
+    <string name="album_form_remove_media">Quitar del álbum</string>
+    <string name="action_close">Cerrar</string>
     <string name="album_form_select_photos">Seleccionar fotos</string>
     <string name="album_form_add_to_album">Agregar a %1$s</string>
     <string name="album_form_add_tag">Agregar tag</string>
@@ -487,6 +610,7 @@
     <string name="ocr_scanning_text">Escaneando texto…</string>
     <string name="ocr_text_blocks_found">%d bloques de texto detectados</string>
     <string name="ocr_no_text_found">No se detectó texto en esta foto</string>
+    <string name="ocr_error_unavailable">El reconocimiento de texto no está disponible ahora. Espera a que Google Play Services termine de descargar el modelo.</string>
     <string name="ocr_action_copy_all">Copiar todo</string>
     <string name="ocr_copied_to_clipboard">Texto copiado al portapapeles</string>
     <string name="ocr_paragraph_title">Párrafo %d</string>
@@ -504,6 +628,10 @@
     <string name="video_cd_mute">Silenciar</string>
     <string name="video_cd_unmute">Reactivar sonido</string>
     <string name="video_cd_pip">Ventana flotante (PiP)</string>
+    <string name="scrubber_speed_hi">Velocidad normal</string>
+    <string name="scrubber_speed_half">Media velocidad</string>
+    <string name="scrubber_speed_quarter">Cuarto de velocidad</string>
+    <string name="scrubber_speed_fine">Ajuste fino</string>
 
     <!-- Notificaciones Toast -->
     <string name="toast_duplicate_success">Elemento duplicado</string>
@@ -565,12 +693,15 @@
     <!-- Búsqueda Pantalla Completa -->
     <string name="search_hint">Busca fotos, tags, álbumes, fechas…</string>
     <string name="search_filter_all">Todo</string>
+    <string name="search_filter_favorites">Favoritos</string>
     <string name="search_filter_tags"># Tags</string>
     <string name="search_filter_albums">Álbumes</string>
     <string name="search_filter_photos">Fotos</string>
     <string name="search_filter_videos">Videos</string>
     <string name="search_filter_date">Fecha</string>
     <string name="search_pick_date">Elegir fecha</string>
+    <string name="search_section_categories">Categorías</string>
+    <string name="category_gifs">GIFs</string>
     <string name="search_section_tags">Tags</string>
     <string name="search_section_albums">Álbumes</string>
     <string name="search_section_media">Fotos y videos</string>
@@ -623,9 +754,15 @@
     <string name="walkthrough_title_zip">Exporta e importa tus álbumes</string>
     <string name="walkthrough_desc_zip">Empaqueta álbumes enteros en un archivo comprimido para compartirlos con quien quieras o respaldarlos en tu computadora fácilmente.</string>
 
+    <string name="walkthrough_badge_customization">Personalización total</string>
+    <string name="walkthrough_title_customization">Adapta toda la interfaz a tu estilo</string>
+    <string name="walkthrough_desc_customization">Elige modo claro u oscuro, 14 colores, paletas, barras de navegación, insignias, posición de categorías y carrusel del visor en Ajustes.</string>
+
     <string name="walkthrough_action_skip">Saltar</string>
     <string name="walkthrough_action_next">Siguiente</string>
     <string name="walkthrough_action_start">Comenzar a explorar</string>
+    <string name="walkthrough_action_explore">Explorar</string>
+    <string name="walkthrough_action_customize">Personalizar</string>
 
     <string name="settings_about_walkthrough_title">Guía de bienvenida</string>
     <string name="settings_about_walkthrough_subtitle">Revive las funciones principales y el diseño de Nierika</string>
@@ -637,4 +774,149 @@
     <string name="walkthrough_hero_sample_count_2">38 elementos</string>
     <string name="walkthrough_hero_zip_exporting_title">Exportando Vacaciones</string>
     <string name="walkthrough_hero_zip_progress_count">142 de 230 archivos procesados</string>
+    <string name="walkthrough_hero_custom_palettes">Paletas y colores</string>
+    <string name="walkthrough_hero_custom_theme_mode">Claro y oscuro</string>
+    <string name="walkthrough_hero_custom_carousel">Carrusel y visor</string>
+    <string name="walkthrough_hero_custom_layout">Barras e insignias</string>
+
+    <!-- Player Slider Style Settings -->
+    <string name="settings_player_slider_style_title">Estilo de barra del reproductor</string>
+    <string name="settings_player_slider_style_subtitle">Elige la apariencia de la barra de progreso</string>
+    <string name="slider_style_squiggly">Squiggly</string>
+    <string name="slider_style_squiggly_desc">Onda dinámica con aplanamiento fluido</string>
+    <string name="slider_style_wavy">Ondulada</string>
+    <string name="slider_style_wavy_desc">Onda senoidal continua Material 3 Expressive</string>
+    <string name="slider_style_slim">Lineal</string>
+    <string name="slider_style_slim_desc">Pista recta minimalista</string>
+
+    <!-- Navigation Bar Style Settings -->
+    <string name="settings_navbar_style_title">Estilo de barra de navegación</string>
+    <string name="settings_navbar_style_subtitle">Elige el diseño de navegación inferior de tu galería</string>
+    <string name="navbar_style_floating_pill">Cápsula flotante</string>
+    <string name="navbar_style_floating_pill_desc">Píldora compacta con icono expansible y botón satélite</string>
+    <string name="navbar_style_docked_bar">Barra anclada</string>
+    <string name="navbar_style_docked_bar_desc">Barra inferior de ancho completo con pestañas horizontales</string>
+    <string name="navbar_style_experimental_pill">Píldora unificada</string>
+    <string name="navbar_style_experimental_pill_desc">Cápsula todo en uno con iconos verticales y pastilla tonal</string>
+    <string name="navbar_style_experimental_split_pill">Píldora dividida</string>
+    <string name="navbar_style_experimental_split_pill_desc">Cápsula de pestañas a la izquierda y botón de búsqueda a la derecha</string>
+
+    <!-- Progressive Gradient Settings -->
+    <string name="settings_progressive_gradient_title">Degradados progresivos</string>
+    <string name="settings_progressive_gradient_subtitle">Atenuación óptica suave en cabecera y barra de navegación</string>
+    <string name="gradient_mode_top">Solo arriba</string>
+    <string name="gradient_mode_bottom">Solo abajo</string>
+    <string name="gradient_mode_both">Ambos</string>
+    <string name="gradient_mode_none">Ninguno</string>
+
+    <!-- Palette Style Settings -->
+    <string name="palette_style_bs_title">Estilo de paleta</string>
+    <string name="palette_style_bs_subtitle">Personaliza cómo se distribuyen y contrastan los colores en la interfaz</string>
+    <string name="palette_style_tonal_spot_title">Tonal Spot</string>
+    <string name="palette_style_tonal_spot_desc">Esquema estándar de Material 3 con saturación equilibrada y fondos neutros</string>
+    <string name="palette_style_expressive_title">Expresivo</string>
+    <string name="palette_style_expressive_desc">Acentos contrastantes con rotación de matices y contenedores vivos</string>
+    <string name="palette_style_vibrant_title">Vibrant</string>
+    <string name="palette_style_vibrant_desc">Máxima saturación en todos los acentos manteniendo armonía</string>
+    <string name="palette_style_fidelity_title">Fidelidad</string>
+    <string name="palette_style_fidelity_desc">Máxima fidelidad a la semilla con relaciones armónicas análogas</string>
+    <string name="palette_style_monochrome_title">Monocromo</string>
+    <string name="palette_style_monochrome_desc">Escala de grises pura en blanco y negro sobre toda la interfaz sin importar el tema</string>
+    <string name="palette_style_rainbow_title">Arcoíris</string>
+    <string name="palette_style_rainbow_desc">Distribución multicolor lúdica a lo largo de los elementos de la interfaz</string>
+
+    <!-- Interface Customization Settings -->
+    <string name="settings_subsection_navigation_motion">Navegación y movimiento</string>
+    <string name="settings_subsection_blur_edges">Desenfoque y bordes</string>
+    <string name="settings_subsection_library_collections">Biblioteca y colecciones</string>
+    <string name="settings_subsection_media_viewer">Visor y reproductor</string>
+
+    <!-- Haze Glass & Blur Settings -->
+    <string name="settings_glass_effect_type_title">Tipo de efecto</string>
+    <string name="settings_glass_effect_type_subtitle">Elige entre desenfoque progresivo o simulación óptica de cristal</string>
+    <string name="settings_glass_effect_blur">Blur</string>
+    <string name="settings_glass_effect_glass">Glass</string>
+    <string name="settings_haze_performance_title">Optimización y rendimiento</string>
+    <string name="settings_haze_performance_subtitle">Ajusta el presupuesto de renderizado, muestreo y consumo de batería</string>
+    <string name="settings_haze_performance_bs_title">Modo de rendimiento</string>
+    <string name="settings_haze_performance_bs_subtitle">Selecciona el perfil de hardware y calidad de muestreo para Haze</string>
+    <string name="settings_haze_performance_auto_title">Automático</string>
+    <string name="settings_haze_performance_auto_desc">Muestreo adaptativo inteligente calibrado según las capacidades del dispositivo</string>
+    <string name="settings_haze_performance_balanced_title">Balanceado</string>
+    <string name="settings_haze_performance_balanced_desc">Equilibrio constante entre nitidez visual y ahorro de batería</string>
+    <string name="settings_haze_performance_speed_title">Rendimiento</string>
+    <string name="settings_haze_performance_speed_desc">Muestreo en menor escala para máxima tasa de cuadros en pantallas rápidas</string>
+    <string name="settings_haze_performance_quality_title">Calidad</string>
+    <string name="settings_haze_performance_quality_desc">Sombreadores a resolución completa y máxima fidelidad óptica para GPUs potentes</string>
+    <string name="settings_glass_style_title">Estilo de cristal</string>
+    <string name="settings_glass_style_subtitle">Determina el comportamiento de refracción física y dispersión de luz</string>
+    <string name="settings_glass_style_regular">Regular</string>
+    <string name="settings_glass_style_clear">Clear</string>
+    <string name="settings_blur_intensity_title">Intensidad de desenfoque</string>
+    <string name="settings_blur_intensity_subtitle">Ajusta la potencia del desenfoque entre 25% y 100%</string>
+
+    <!-- Motion System -->
+    <string name="settings_subsection_motion">Sistema de movimiento</string>
+    <string name="settings_motion_style_title">Animaciones y movimiento</string>
+    <string name="settings_motion_style_subtitle">Física de resortes y dinamismo de la interfaz</string>
+    <string name="motion_style_expressive_title">Expresivo</string>
+    <string name="motion_style_expressive_desc">Rebote físico elástico y metamorfosis dinámica en componentes</string>
+    <string name="motion_style_standard_title">Estándar</string>
+    <string name="motion_style_standard_desc">Transiciones equilibradas y fluidas con sobreimpulso sutil</string>
+    <string name="motion_style_reduced_title">Reducido</string>
+    <string name="motion_style_reduced_desc">Transiciones casi instantáneas sin rebotes para máximo rendimiento</string>
+
+    <!-- Opciones de vista y orden de Colecciones -->
+    <string name="collections_albums_section_title">Álbumes</string>
+    <string name="tooltip_collections_display_options">Vista y orden de álbumes</string>
+    <string name="collections_display_options_title">Vista de álbumes</string>
+    <string name="collections_columns_label">Columnas</string>
+    <string name="collections_layout_list">Lista</string>
+    <string name="collections_columns_2">2 col</string>
+    <string name="collections_columns_3">3 col</string>
+    <string name="collections_columns_4">4 col</string>
+    <string name="collections_sort_by_custom">Manual</string>
+    <string name="collections_sort_by_count">Cantidad</string>
+    <string name="collections_sort_by_name">Nombre</string>
+    <string name="action_move_album_before">Mover álbum antes</string>
+    <string name="action_move_album_after">Mover álbum después</string>
+    <string name="sort_descending">Descendente</string>
+    <string name="sort_ascending">Ascendente</string>
+
+    <!-- Personalización de Insignias Multimedia -->
+    <string name="badge_gif">GIF</string>
+    <string name="badge_trash_days_format">%1$dd</string>
+    <string name="settings_media_badges_title">Insignias de cuadrícula</string>
+    <string name="settings_media_badges_subtitle">Estilo, tamaño uniforme y posición en esquinas</string>
+    <string name="settings_media_badges_bs_title">Insignias de cuadrícula</string>
+    <string name="settings_media_badges_bs_subtitle">Personaliza apariencia, escala y agrupación conectada</string>
+    <string name="badge_style_label">Estilo</string>
+    <string name="badge_style_blur">Haze blur</string>
+    <string name="badge_style_solid">Sólido M3E</string>
+    <string name="badge_style_minimal">Minimal</string>
+    <string name="badge_size_label">Tamaño</string>
+    <string name="badge_size_small">Chico</string>
+    <string name="badge_size_medium">Mediano</string>
+    <string name="badge_size_large">Grande</string>
+    <string name="badge_positions_label">Posición por esquina</string>
+    <string name="badge_pos_media_type">GIF y video</string>
+    <string name="badge_pos_favorite">Favorito</string>
+    <string name="badge_pos_trash">Días en papelera</string>
+    <string name="badge_corner_top_start">Arriba izquierda</string>
+    <string name="badge_corner_top_end">Arriba derecha</string>
+    <string name="badge_corner_bottom_start">Abajo izquierda</string>
+    <string name="badge_corner_bottom_end">Abajo derecha</string>
+
+    <!-- Selector de Fotos para Álbum -->
+    <string name="action_add_count">Agregar %d</string>
+    <string name="tooltip_grid_density">Densidad de cuadrícula</string>
+    <string name="picker_already_in_album_hint">Ya está en el álbum</string>
+
+    <!-- Campos Expressive y Selector de Hora -->
+    <string name="action_show_pin">Mostrar PIN</string>
+    <string name="action_hide_pin">Ocultar PIN</string>
+    <string name="action_error_description">Error de validación</string>
+    <string name="album_form_description_label">Descripción</string>
+    <string name="time_picker_switch_to_keyboard">Cambiar a entrada por teclado</string>
+    <string name="time_picker_switch_to_scroll">Cambiar a selector de rueda</string>
 </resources>

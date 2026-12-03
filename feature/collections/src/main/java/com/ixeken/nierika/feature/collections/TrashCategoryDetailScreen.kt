@@ -1,17 +1,13 @@
 package com.ixeken.nierika.feature.collections
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.AnimatedContent
+import com.ixeken.nierika.core.designsystem.icon.NierikaIcons
+import com.ixeken.nierika.core.designsystem.util.predictiveBackSlide
+import androidx.annotation.DrawableRes
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -29,23 +25,18 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.DeleteSweep
-import androidx.compose.material.icons.filled.RestoreFromTrash
-import androidx.compose.material.icons.filled.Schedule
+import androidx.compose.ui.res.painterResource
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import com.ixeken.nierika.core.designsystem.component.IconButtonWithAnimatedShape
+import com.ixeken.nierika.core.designsystem.component.HorizontalFloatingToolbar
+import com.ixeken.nierika.core.designsystem.component.NierikaConnectedToolbarButton
 import com.ixeken.nierika.core.designsystem.component.TextButtonWithAnimatedShape
+import com.ixeken.nierika.core.designsystem.component.rememberToolbarScrollVisibility
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -57,6 +48,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -64,13 +57,22 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
+import com.ixeken.nierika.core.designsystem.component.NierikaBackButton
 import com.ixeken.nierika.core.designsystem.component.NierikaPhotoGridItem
 import com.ixeken.nierika.core.designsystem.component.NierikaPlainTooltipBox
-import com.ixeken.nierika.core.designsystem.component.NierikaRichTooltipBox
-import com.ixeken.nierika.core.designsystem.component.NierikaSelectionTopBar
+import com.ixeken.nierika.core.designsystem.component.NierikaSelectionTopBarSwitcher
 import com.ixeken.nierika.core.designsystem.R
 import com.ixeken.nierika.core.designsystem.theme.nierikaMotionScheme
+import com.ixeken.nierika.core.designsystem.theme.tokens.NierikaPrimitives
+import com.ixeken.nierika.core.designsystem.theme.tokens.tokens
+import com.ixeken.nierika.core.designsystem.util.ProvideMediaTransitionTracker
+import com.ixeken.nierika.core.designsystem.util.SyncLazyGridWithTransitionTracker
 import com.ixeken.nierika.core.designsystem.util.getGridItemShape
+import com.ixeken.nierika.core.designsystem.util.photoGridDragSelect
+import com.ixeken.nierika.core.designsystem.util.rememberMediaCellMorphProgress
+import com.ixeken.nierika.core.designsystem.util.rememberMediaViewerTransition
+import com.ixeken.nierika.core.designsystem.util.syncSelectionStateList
+import com.ixeken.nierika.core.designsystem.util.trackMediaBounds
 import com.ixeken.nierika.core.domain.model.MediaItem
 
 /**
@@ -89,9 +91,11 @@ fun TrashCategoryDetailScreen(
     onRestoreBatch: (List<MediaItem>) -> Unit = {},
     onDeleteItemPermanently: (MediaItem, onAccepted: () -> Unit) -> Unit = { _, onAccepted -> onAccepted() },
     onDeleteBatchPermanently: (List<MediaItem>) -> Unit = {},
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true
 ) {
     val motionScheme = MaterialTheme.nierikaMotionScheme
+    val tokens = MaterialTheme.tokens
     val haptic = LocalHapticFeedback.current
 
     val sortedTrashItems = remember(trashItems) {
@@ -100,6 +104,9 @@ fun TrashCategoryDetailScreen(
 
     val selectedMediaIds = remember { mutableStateListOf<Long>() }
     val isSelectionModeActive = selectedMediaIds.isNotEmpty()
+    val scrollVisibility = rememberToolbarScrollVisibility(
+        resetKey = isSelectionModeActive || sortedTrashItems.isEmpty()
+    )
 
     var selectedPhotoIndex by remember { mutableStateOf<Int?>(null) }
     var selectedPhotoId by remember { mutableStateOf<Long?>(null) }
@@ -114,7 +121,9 @@ fun TrashCategoryDetailScreen(
     var showRestoreAllDialog by remember { mutableStateOf(false) }
     var showDeleteSelectedDialog by remember { mutableStateOf(false) }
 
-    BackHandler(onBack = {
+    val isAnySubStateActive = selectedPhotoIndex != null || isSelectionModeActive
+
+    BackHandler(enabled = isAnySubStateActive, onBack = {
         when {
             selectedPhotoIndex != null -> {
                 selectedPhotoIndex = null
@@ -125,120 +134,63 @@ fun TrashCategoryDetailScreen(
         }
     })
 
-    Box(
-        modifier = modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
-    ) {
-        Column(
-            modifier = Modifier
+    ProvideMediaTransitionTracker {
+        Box(
+            modifier = modifier
                 .fillMaxSize()
-                .statusBarsPadding()
+                .predictiveBackSlide(
+                    enabled = enabled && !isAnySubStateActive,
+                    onBack = onBackClick
+                )
+                .background(MaterialTheme.colorScheme.background)
+                .pointerInput(Unit) {}
         ) {
-            // Top Bar con transición fluida entre cabecera normal y modo selección
-            AnimatedContent(
-                targetState = isSelectionModeActive,
-                transitionSpec = {
-                    (fadeIn(animationSpec = motionScheme.defaultSpatialSpec()) + slideInVertically(
-                        animationSpec = motionScheme.defaultSpatialSpec(),
-                        initialOffsetY = { if (targetState) -it / 2 else it / 2 }
-                    )) togetherWith (fadeOut(animationSpec = motionScheme.defaultSpatialSpec()) + slideOutVertically(
-                        animationSpec = motionScheme.defaultSpatialSpec(),
-                        targetOffsetY = { if (targetState) -it / 2 else it / 2 }
-                    ))
-                },
-                label = "trashTopBarTransition"
-            ) { selectionActive ->
-                if (selectionActive) {
-                    NierikaSelectionTopBar(
-                        selectedCount = selectedMediaIds.size,
-                        isAllSelected = selectedMediaIds.size == sortedTrashItems.size && sortedTrashItems.isNotEmpty(),
-                        onClearSelection = { selectedMediaIds.clear() },
-                        onToggleSelectAll = {
-                            if (selectedMediaIds.size == sortedTrashItems.size) {
-                                selectedMediaIds.clear()
-                            } else {
-                                selectedMediaIds.clear()
-                                selectedMediaIds.addAll(sortedTrashItems.map { it.id })
-                            }
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .statusBarsPadding()
+            ) {
+                // Top Bar con transición fluida sincronizada tipo Timeline
+                NierikaSelectionTopBarSwitcher(
+                    isSelectionModeActive = isSelectionModeActive,
+                    selectedCount = selectedMediaIds.size,
+                    isAllSelected = selectedMediaIds.size == sortedTrashItems.size && sortedTrashItems.isNotEmpty(),
+                    onClearSelection = { selectedMediaIds.clear() },
+                    onToggleSelectAll = {
+                        if (selectedMediaIds.size == sortedTrashItems.size) {
+                            selectedMediaIds.clear()
+                        } else {
+                            selectedMediaIds.clear()
+                            selectedMediaIds.addAll(sortedTrashItems.map { it.id })
                         }
-                    )
-                } else {
+                    }
+                ) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 12.dp),
+                            .padding(horizontal = tokens.spacing.screenPadding, vertical = tokens.spacing.mediumGap),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
+                        horizontalArrangement = Arrangement.Start
                     ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(16.dp)
+                            horizontalArrangement = Arrangement.spacedBy(tokens.spacing.screenPadding)
                         ) {
                             NierikaPlainTooltipBox(
                                 tooltipText = stringResource(R.string.tooltip_back)
                             ) {
-                                IconButtonWithAnimatedShape(
-                                    onClick = onBackClick,
-                                    buttonSize = 44.dp
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                        contentDescription = stringResource(R.string.action_back),
-                                        tint = MaterialTheme.colorScheme.onBackground
-                                    )
-                                }
+                                NierikaBackButton(onClick = onBackClick)
                             }
 
                             Text(
                                 text = stringResource(R.string.category_trash),
-                                color = MaterialTheme.colorScheme.onBackground,
+                                color = tokens.colors.onBackground,
                                 fontSize = 28.sp,
                                 fontWeight = FontWeight.Bold
                             )
                         }
-
-                        if (sortedTrashItems.isNotEmpty()) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(4.dp)
-                            ) {
-                                NierikaRichTooltipBox(
-                                    title = stringResource(R.string.tooltip_restore_all_title),
-                                    text = stringResource(R.string.tooltip_restore_all_desc)
-                                ) {
-                                    IconButtonWithAnimatedShape(
-                                        onClick = { showRestoreAllDialog = true }
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Filled.RestoreFromTrash,
-                                            contentDescription = stringResource(R.string.action_restore_all),
-                                            tint = MaterialTheme.colorScheme.primary,
-                                            modifier = Modifier.size(24.dp)
-                                        )
-                                    }
-                                }
-
-                                NierikaRichTooltipBox(
-                                    title = stringResource(R.string.tooltip_empty_trash_title),
-                                    text = stringResource(R.string.tooltip_empty_trash_desc)
-                                ) {
-                                    IconButtonWithAnimatedShape(
-                                        onClick = { showEmptyTrashDialog = true }
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Filled.DeleteSweep,
-                                            contentDescription = stringResource(R.string.action_empty_trash),
-                                            tint = MaterialTheme.colorScheme.error,
-                                            modifier = Modifier.size(24.dp)
-                                        )
-                                    }
-                                }
-                            }
-                        }
                     }
                 }
-            }
 
             if (sortedTrashItems.isEmpty()) {
                 Box(
@@ -259,7 +211,7 @@ fun TrashCategoryDetailScreen(
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
-                                imageVector = Icons.Filled.Delete,
+                                painter = painterResource(NierikaIcons.Delete),
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier.size(40.dp)
@@ -287,14 +239,34 @@ fun TrashCategoryDetailScreen(
                     }
                 }
             } else {
+                val gridState = rememberLazyGridState()
+                val orderedTrashIds = remember(sortedTrashItems) { sortedTrashItems.map { it.id } }
+                SyncLazyGridWithTransitionTracker(gridState = gridState) { activeKey ->
+                    sortedTrashItems.indexOfFirst { it.uri == activeKey }
+                }
                 LazyVerticalGrid(
+                    state = gridState,
                     columns = GridCells.Fixed(3),
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .nestedScroll(scrollVisibility.nestedScrollConnection)
+                        .photoGridDragSelect(
+                            gridState = gridState,
+                            orderedIds = orderedTrashIds,
+                            selectedIds = selectedMediaIds,
+                            isSelectionModeActive = isSelectionModeActive,
+                            onSelectionChange = { updated -> syncSelectionStateList(selectedMediaIds, updated) },
+                            startContentPadding = 4.dp
+                        ),
                     contentPadding = PaddingValues(start = 4.dp, end = 4.dp, top = 4.dp, bottom = 96.dp),
                     horizontalArrangement = Arrangement.spacedBy(2.dp),
                     verticalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
-                    itemsIndexed(sortedTrashItems, key = { _, photo -> photo.id }) { index, photo ->
+                    itemsIndexed(
+                        items = sortedTrashItems,
+                        key = { _, photo -> photo.id },
+                        contentType = { _, _ -> "photo_item" }
+                    ) { index, photo ->
                         val isSelected = selectedMediaIds.contains(photo.id)
                         val selectionIndex = selectedMediaIds.indexOf(photo.id).takeIf { it >= 0 }?.let { it + 1 }
                         val cellShape = getGridItemShape(
@@ -308,6 +280,7 @@ fun TrashCategoryDetailScreen(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .aspectRatio(1.0f)
+                                .trackMediaBounds(photo.uri)
                         ) {
                             NierikaPhotoGridItem(
                                 uri = photo.uri,
@@ -316,6 +289,7 @@ fun TrashCategoryDetailScreen(
                                 isGif = photo.isGif,
                                 durationMillis = photo.durationMillis,
                                 isFavorite = false,
+                                trashDaysRemaining = photo.daysRemainingInTrash,
                                 isSelected = isSelected,
                                 selectionIndex = selectionIndex,
                                 isSelectionModeActive = isSelectionModeActive,
@@ -343,35 +317,6 @@ fun TrashCategoryDetailScreen(
                                     }
                                 }
                             )
-
-                            // Insignia M3 Expressive con contador de días restantes en papelera
-                            val daysLeft = photo.daysRemainingInTrash
-                            Surface(
-                                color = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.82f),
-                                shape = RoundedCornerShape(8.dp),
-                                modifier = Modifier
-                                    .align(Alignment.TopEnd)
-                                    .padding(6.dp)
-                            ) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(3.dp),
-                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Filled.Schedule,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(11.dp),
-                                        tint = MaterialTheme.colorScheme.primary
-                                    )
-                                    Text(
-                                        text = "${daysLeft}d",
-                                        fontSize = 11.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = MaterialTheme.colorScheme.onSurface
-                                    )
-                                }
-                            }
                         }
                     }
                 }
@@ -380,95 +325,58 @@ fun TrashCategoryDetailScreen(
 
 
 
-        // Barra inferior de Selección para Papelera (Restaurar + Eliminar definitivamente)
-        AnimatedVisibility(
-            visible = isSelectionModeActive,
-            enter = fadeIn() + slideInVertically(
-                initialOffsetY = { it },
-                animationSpec = motionScheme.defaultSpatialSpec()
-            ),
-            exit = fadeOut() + slideOutVertically(
-                targetOffsetY = { it },
-                animationSpec = motionScheme.defaultSpatialSpec()
-            ),
+        val isViewerVisible = selectedPhotoIndex != null && sortedTrashItems.isNotEmpty()
+        val selectedItemsList = sortedTrashItems.filter { selectedMediaIds.contains(it.id) }
+
+        // Barra flotante M3 Expressive de papelera sin FAB satelite (Restaurar todo y Vaciar)
+        TrashFloatingActionBar(
+            visible = sortedTrashItems.isNotEmpty() && !isSelectionModeActive && !isViewerVisible && scrollVisibility.isVisible,
+            leadingIcon = NierikaIcons.RestoreFromTrash,
+            leadingLabel = stringResource(R.string.action_restore_all),
+            leadingTooltip = stringResource(R.string.tooltip_restore_all_desc),
+            onLeadingClick = {
+                haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                showRestoreAllDialog = true
+            },
+            trailingIcon = NierikaIcons.DeleteSweep,
+            trailingLabel = stringResource(R.string.action_empty_trash),
+            trailingTooltip = stringResource(R.string.tooltip_empty_trash_desc),
+            onTrailingClick = {
+                haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                showEmptyTrashDialog = true
+            },
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .zIndex(10f)
+        )
+
+        // Barra flotante de Seleccion para Papelera (Restaurar + Eliminar definitivamente)
+        TrashFloatingActionBar(
+            visible = isSelectionModeActive && !isViewerVisible,
+            leadingIcon = NierikaIcons.RestoreFromTrash,
+            leadingLabel = stringResource(R.string.selection_action_restore),
+            leadingTooltip = stringResource(R.string.action_restore_photo),
+            onLeadingClick = {
+                haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                onRestoreBatch(selectedItemsList)
+                selectedMediaIds.clear()
+            },
+            trailingIcon = NierikaIcons.Delete,
+            trailingLabel = stringResource(R.string.action_delete),
+            trailingTooltip = stringResource(R.string.action_delete),
+            onTrailingClick = {
+                haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                if (isDeleteConfirmationEnabled) {
+                    showDeleteSelectedDialog = true
+                } else {
+                    onDeleteBatchPermanently(selectedItemsList)
+                    selectedMediaIds.clear()
+                }
+            },
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .zIndex(20f)
-        ) {
-            val selectedItemsList = sortedTrashItems.filter { selectedMediaIds.contains(it.id) }
-            Surface(
-                shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                tonalElevation = 8.dp,
-                shadowElevation = 12.dp,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .navigationBarsPadding()
-                        .padding(vertical = 16.dp, horizontal = 24.dp),
-                    horizontalArrangement = Arrangement.SpaceAround,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    // Acción: Restaurar Selección
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(12.dp))
-                            .clickable {
-                                onRestoreBatch(selectedItemsList)
-                                selectedMediaIds.clear()
-                            }
-                            .padding(8.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.RestoreFromTrash,
-                            contentDescription = stringResource(R.string.action_restore_photo),
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(24.dp)
-                        )
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(
-                            text = stringResource(R.string.action_restore_photo),
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                    }
-
-                    // Acción: Eliminar Definitivamente Selección
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(12.dp))
-                            .clickable {
-                                if (isDeleteConfirmationEnabled) {
-                                    showDeleteSelectedDialog = true
-                                } else {
-                                    onDeleteBatchPermanently(selectedItemsList)
-                                    selectedMediaIds.clear()
-                                }
-                            }
-                            .padding(8.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.Delete,
-                            contentDescription = stringResource(R.string.action_delete),
-                            tint = MaterialTheme.colorScheme.error,
-                            modifier = Modifier.size(24.dp)
-                        )
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(
-                            text = stringResource(R.string.action_delete),
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.error
-                        )
-                    }
-                }
-            }
-        }
+        )
 
         // Cerrar visor automáticamente si la papelera queda vacía
         LaunchedEffect(sortedTrashItems.isEmpty()) {
@@ -478,31 +386,37 @@ fun TrashCategoryDetailScreen(
             }
         }
 
+        val resolvedIndex = remember(sortedTrashItems, displayedPhotoId, displayedPhotoIndex) {
+            if (displayedPhotoId != null) {
+                val found = sortedTrashItems.indexOfFirst { it.id == displayedPhotoId }
+                if (found != -1) found else (displayedPhotoIndex ?: 0)
+            } else {
+                (displayedPhotoIndex ?: 0)
+            }.coerceIn(0, sortedTrashItems.lastIndex.coerceAtLeast(0))
+        }
+        val activeViewerKey = sortedTrashItems.getOrNull(resolvedIndex)?.uri
+        val (viewerEnter, viewerExit) = rememberMediaViewerTransition(
+            isVisible = isViewerVisible,
+            activeMediaKey = activeViewerKey,
+            activeMediaIndex = resolvedIndex,
+            columnsCount = 3
+        )
+
         // Visor de foto en pantalla completa con opcion Restore y Delete permanente
         AnimatedVisibility(
-            visible = selectedPhotoIndex != null && sortedTrashItems.isNotEmpty(),
-            enter = slideInHorizontally(
-                initialOffsetX = { it },
-                animationSpec = motionScheme.defaultSpatialSpec()
-            ),
-            exit = slideOutHorizontally(
-                targetOffsetX = { it },
-                animationSpec = motionScheme.defaultSpatialSpec()
-            ),
+            visible = isViewerVisible,
+            enter = viewerEnter,
+            exit = viewerExit,
             modifier = Modifier.fillMaxSize().zIndex(100f)
         ) {
-            val resolvedIndex = remember(sortedTrashItems, displayedPhotoId, displayedPhotoIndex) {
-                if (displayedPhotoId != null) {
-                    val found = sortedTrashItems.indexOfFirst { it.id == displayedPhotoId }
-                    if (found != -1) found else (displayedPhotoIndex ?: 0)
-                } else {
-                    (displayedPhotoIndex ?: 0)
-                }.coerceIn(0, sortedTrashItems.lastIndex.coerceAtLeast(0))
-            }
+            val morphProgress = rememberMediaCellMorphProgress()
             com.ixeken.nierika.feature.viewer.MediaDetailScreen(
                 items = sortedTrashItems,
                 initialIndex = resolvedIndex,
                 isInTrash = true,
+                isTransitionRunning = transition.isRunning,
+                isPlaybackPaused = !isViewerVisible,
+                cellMorphProgressProvider = { morphProgress.value },
                 onRestoreConfirm = { item, onAccepted ->
                     onRestoreItem(item, onAccepted)
                 },
@@ -529,7 +443,7 @@ fun TrashCategoryDetailScreen(
                 onDismissRequest = { showRestoreAllDialog = false },
                 icon = {
                     Icon(
-                        imageVector = Icons.Filled.RestoreFromTrash,
+                        painter = painterResource(NierikaIcons.RestoreFromTrash),
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.primary
                     )
@@ -582,7 +496,7 @@ fun TrashCategoryDetailScreen(
                 onDismissRequest = { showEmptyTrashDialog = false },
                 icon = {
                     Icon(
-                        imageVector = Icons.Filled.DeleteSweep,
+                        painter = painterResource(NierikaIcons.DeleteSweep),
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.error
                     )
@@ -635,7 +549,7 @@ fun TrashCategoryDetailScreen(
                 onDismissRequest = { showDeleteSelectedDialog = false },
                 icon = {
                     Icon(
-                        imageVector = Icons.Filled.Delete,
+                        painter = painterResource(NierikaIcons.Delete),
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.error
                     )
@@ -681,6 +595,71 @@ fun TrashCategoryDetailScreen(
                 },
                 shape = RoundedCornerShape(28.dp),
                 containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
+            )
+        }
+    }
+    }
+}
+
+/**
+ * Barra flotante compartida para papelera en modo normal y seleccion multiple.
+ * Reutiliza HorizontalFloatingToolbar y botones conectados asimetricos con contraste semantico
+ * entre restauracion segura y eliminacion permanente.
+ */
+@Composable
+private fun TrashFloatingActionBar(
+    visible: Boolean,
+    @DrawableRes leadingIcon: Int,
+    leadingLabel: String,
+    leadingTooltip: String,
+    onLeadingClick: () -> Unit,
+    @DrawableRes trailingIcon: Int,
+    trailingLabel: String,
+    trailingTooltip: String,
+    onTrailingClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val tokens = MaterialTheme.tokens
+    val motionScheme = MaterialTheme.nierikaMotionScheme
+
+    AnimatedVisibility(
+        visible = visible,
+        enter = slideInVertically(
+            initialOffsetY = { it * 3 },
+            animationSpec = motionScheme.fastSpatialSpec()
+        ),
+        exit = slideOutVertically(
+            targetOffsetY = { it * 3 },
+            animationSpec = motionScheme.fastSpatialSpec()
+        ),
+        modifier = modifier
+            .navigationBarsPadding()
+            .padding(horizontal = tokens.spacing.screenPadding)
+            .padding(bottom = tokens.spacing.screenPadding)
+    ) {
+        HorizontalFloatingToolbar(
+            containerColor = tokens.colors.surfaceContainerHigh,
+            shape = tokens.shapes.pill,
+            contentPadding = PaddingValues(tokens.spacing.elementGap),
+            horizontalArrangement = Arrangement.spacedBy(NierikaPrimitives.space2)
+        ) {
+            NierikaConnectedToolbarButton(
+                icon = leadingIcon,
+                label = leadingLabel,
+                tooltipText = leadingTooltip,
+                isLeading = true,
+                containerColor = tokens.colors.primary,
+                contentColor = tokens.colors.onPrimary,
+                onClick = onLeadingClick
+            )
+            NierikaConnectedToolbarButton(
+                icon = trailingIcon,
+                label = trailingLabel,
+                tooltipText = trailingTooltip,
+                isLeading = false,
+                containerColor = tokens.colors.errorContainer,
+                contentColor = tokens.colors.onErrorContainer,
+                onClick = onTrailingClick
             )
         }
     }

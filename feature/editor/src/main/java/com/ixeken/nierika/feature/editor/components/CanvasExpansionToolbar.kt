@@ -1,9 +1,8 @@
 package com.ixeken.nierika.feature.editor.components
 
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.togetherWith
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -17,29 +16,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.BlurLinear
-import androidx.compose.material.icons.filled.BlurOn
-import androidx.compose.material.icons.filled.FormatColorFill
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.SwapHoriz
-import androidx.compose.material.icons.filled.SwapVert
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import com.ixeken.nierika.core.designsystem.component.SliderWithTrackIcons
-import androidx.compose.material3.SliderDefaults
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -47,28 +30,40 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.ixeken.nierika.core.designsystem.R
+import com.ixeken.nierika.core.designsystem.component.NierikaConnectedButtonGroup
+import com.ixeken.nierika.core.designsystem.icon.NierikaIcons
 import com.ixeken.nierika.core.designsystem.theme.nierikaMotionScheme
+import com.ixeken.nierika.core.designsystem.theme.tokens.tokens
+import com.ixeken.nierika.core.designsystem.util.NierikaHorizontalAnimatedContent
 import com.ixeken.nierika.feature.editor.model.CanvasBackgroundMode
+import com.ixeken.nierika.feature.editor.model.DeviceFrameFinish
+import com.ixeken.nierika.feature.editor.model.DeviceFrameFitMode
+import com.ixeken.nierika.feature.editor.model.DeviceFrameOrientation
+import com.ixeken.nierika.feature.editor.model.DeviceFrameType
+import com.ixeken.nierika.feature.editor.model.resolveDeviceFrameColors
 import kotlin.math.roundToInt
 
-/**
- * Enumeración de las sub-opciones interactivas de ajuste del lienzo por ejes y fondo.
- */
-private enum class CanvasSubOption {
-    AXIS_X, AXIS_Y, BLUR, COLOR
+internal enum class CanvasSubOption(val labelResId: Int, val iconRes: Int) {
+    DEVICE(R.string.canvas_tab_device, NierikaIcons.Smartphone),
+    AXIS_X(R.string.canvas_tab_x, NierikaIcons.SwapHoriz),
+    AXIS_Y(R.string.canvas_tab_y, NierikaIcons.SwapVert),
+    BACKDROP(R.string.canvas_tab_backdrop, NierikaIcons.FormatColorFill)
 }
 
 /**
- * Paleta de colores predeterminados para el fondo sólido del lienzo.
+ * Paleta de colores predeterminados para el fondo solido del lienzo extendido.
  */
-private val solidColorPalette = listOf(
+internal val solidColorPalette = listOf(
     Color.Black,
     Color.White,
     Color(0xFF1E1E1E),
@@ -81,7 +76,8 @@ private val solidColorPalette = listOf(
 )
 
 /**
- * Barra de herramientas M3 Expressive de dos niveles para la expansión de lienzo por ejes (X e Y) y fondos adaptativos.
+ * Panel inline Studio Canvas M3E para marcos de dispositivo estilo Pixel, expansion de lienzo
+ * por ejes y seleccion de fondo transparente, desenfoque o color solido.
  */
 @Composable
 fun CanvasExpansionToolbar(
@@ -90,613 +86,374 @@ fun CanvasExpansionToolbar(
     bgMode: CanvasBackgroundMode,
     blurRadius: Float,
     selectedSolidColor: Color,
+    deviceFrameType: DeviceFrameType,
+    deviceFrameOrientation: DeviceFrameOrientation,
+    deviceFrameFitMode: DeviceFrameFitMode,
+    deviceFrameFinish: DeviceFrameFinish,
     onPaddingXChange: (Float) -> Unit,
     onPaddingYChange: (Float) -> Unit,
     onSelectBgMode: (CanvasBackgroundMode) -> Unit,
     onBlurRadiusChange: (Float) -> Unit,
     onSolidColorChange: (Color) -> Unit,
-    onResetCanvas: () -> Unit,
+    onSelectDeviceFrameType: (DeviceFrameType) -> Unit,
+    onToggleDeviceOrientation: () -> Unit,
+    onToggleDeviceFitMode: () -> Unit,
+    onSelectDeviceFinish: (DeviceFrameFinish) -> Unit,
+    onGestureStart: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val haptic = LocalHapticFeedback.current
+    val tokens = MaterialTheme.tokens
     val motionScheme = MaterialTheme.nierikaMotionScheme
-    var activeSubOption by remember { mutableStateOf<CanvasSubOption?>(null) }
+    val context = LocalContext.current
+    var activeSubOption by remember { mutableStateOf(CanvasSubOption.DEVICE) }
 
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        color = MaterialTheme.colorScheme.surface,
-        tonalElevation = 2.dp
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = tokens.spacing.screenPadding, vertical = 6.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        AnimatedContent(
-            targetState = activeSubOption,
-            transitionSpec = {
-                fadeIn(animationSpec = motionScheme.fastEffectsSpec()) togetherWith
-                        fadeOut(animationSpec = motionScheme.fastEffectsSpec())
+        NierikaConnectedButtonGroup(
+            items = CanvasSubOption.entries,
+            selectedItem = activeSubOption,
+            onItemSelected = { next ->
+                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                activeSubOption = next
             },
-            label = "canvasToolAnimation"
+            labelProvider = { option -> context.getString(option.labelResId) },
+            iconProvider = { option -> option.iconRes },
+            unselectedContainerColor = tokens.colors.surfaceContainerHigh,
+            unselectedContentColor = tokens.colors.onSurfaceVariant
+        )
+
+        Spacer(modifier = Modifier.height(tokens.spacing.elementGap))
+
+        NierikaHorizontalAnimatedContent(
+            targetState = activeSubOption,
+            isForward = { initial, target -> target.ordinal >= initial.ordinal },
+            contentAlignment = Alignment.Center,
+            modifier = Modifier.fillMaxWidth(),
+            label = "canvasInlineControl"
         ) { option ->
             when (option) {
-                null -> {
-                    // MODO A: Fila de tarjetas de herramientas con separador entre ejes y fondo
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .horizontalScroll(rememberScrollState())
-                            .padding(horizontal = 16.dp, vertical = 12.dp),
-                        horizontalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterHorizontally),
-                        verticalAlignment = Alignment.CenterVertically
+                CanvasSubOption.DEVICE -> {
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        // 1. Eje Horizontal X
-                        val isXActive = paddingX > 0f
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text(
-                                text = stringResource(R.string.canvas_axis_x),
-                                fontSize = 12.sp,
-                                fontWeight = if (isXActive) FontWeight.Bold else FontWeight.Medium,
-                                color = if (isXActive) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1
-                            )
-                            Spacer(modifier = Modifier.height(6.dp))
-                            Box(
-                                modifier = Modifier
-                                    .size(width = 68.dp, height = 54.dp)
-                                    .clip(RoundedCornerShape(18.dp))
-                                    .background(
-                                        if (isXActive) MaterialTheme.colorScheme.primaryContainer
-                                        else MaterialTheme.colorScheme.surfaceContainerHighest
-                                    )
-                                    .clickable {
-                                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                        activeSubOption = CanvasSubOption.AXIS_X
-                                    },
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.Center
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Filled.SwapHoriz,
-                                        contentDescription = stringResource(R.string.canvas_axis_x),
-                                        tint = if (isXActive) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
-                                        modifier = Modifier.size(20.dp)
-                                    )
-                                    if (isXActive) {
-                                        Spacer(modifier = Modifier.width(4.dp))
-                                        Text(
-                                            text = "${(paddingX * 100).roundToInt()}%",
-                                            fontSize = 11.sp,
-                                            fontWeight = FontWeight.Bold,
-                                            color = MaterialTheme.colorScheme.onPrimaryContainer
-                                        )
-                                    }
-                                }
-                            }
-                        }
-
-                        // 2. Eje Vertical Y
-                        val isYActive = paddingY > 0f
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text(
-                                text = stringResource(R.string.canvas_axis_y),
-                                fontSize = 12.sp,
-                                fontWeight = if (isYActive) FontWeight.Bold else FontWeight.Medium,
-                                color = if (isYActive) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1
-                            )
-                            Spacer(modifier = Modifier.height(6.dp))
-                            Box(
-                                modifier = Modifier
-                                    .size(width = 68.dp, height = 54.dp)
-                                    .clip(RoundedCornerShape(18.dp))
-                                    .background(
-                                        if (isYActive) MaterialTheme.colorScheme.primaryContainer
-                                        else MaterialTheme.colorScheme.surfaceContainerHighest
-                                    )
-                                    .clickable {
-                                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                        activeSubOption = CanvasSubOption.AXIS_Y
-                                    },
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.Center
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Filled.SwapVert,
-                                        contentDescription = stringResource(R.string.canvas_axis_y),
-                                        tint = if (isYActive) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
-                                        modifier = Modifier.size(20.dp)
-                                    )
-                                    if (isYActive) {
-                                        Spacer(modifier = Modifier.width(4.dp))
-                                        Text(
-                                            text = "${(paddingY * 100).roundToInt()}%",
-                                            fontSize = 11.sp,
-                                            fontWeight = FontWeight.Bold,
-                                            color = MaterialTheme.colorScheme.onPrimaryContainer
-                                        )
-                                    }
-                                }
-                            }
-                        }
-
-                        VerticalDivider(
-                            modifier = Modifier
-                                .height(44.dp)
-                                .padding(vertical = 4.dp),
-                            color = MaterialTheme.colorScheme.outlineVariant
+                        DeviceFrameTypeRow(
+                            selectedType = deviceFrameType,
+                            onSelectType = onSelectDeviceFrameType
                         )
-
-                        // 3. Desenfoque (Blur)
-                        val isBlurActive = bgMode == CanvasBackgroundMode.BLUR
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text(
-                                text = stringResource(R.string.canvas_bg_blur),
-                                fontSize = 12.sp,
-                                fontWeight = if (isBlurActive) FontWeight.Bold else FontWeight.Medium,
-                                color = if (isBlurActive) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1
+                        AnimatedVisibility(
+                            visible = deviceFrameType != DeviceFrameType.NONE,
+                            enter = expandVertically(motionScheme.fastSpatialSpec()),
+                            exit = shrinkVertically(motionScheme.fastEffectsSpec())
+                        ) {
+                            DeviceFrameOptionsRow(
+                                orientation = deviceFrameOrientation,
+                                fitMode = deviceFrameFitMode,
+                                finish = deviceFrameFinish,
+                                onToggleOrientation = onToggleDeviceOrientation,
+                                onToggleFitMode = onToggleDeviceFitMode,
+                                onSelectFinish = onSelectDeviceFinish,
+                                modifier = Modifier.padding(top = tokens.spacing.elementGap)
                             )
-                            Spacer(modifier = Modifier.height(6.dp))
-                            Box(
-                                modifier = Modifier
-                                    .size(width = 68.dp, height = 54.dp)
-                                    .clip(RoundedCornerShape(18.dp))
-                                    .background(
-                                        if (isBlurActive) MaterialTheme.colorScheme.primaryContainer
-                                        else MaterialTheme.colorScheme.surfaceContainerHighest
-                                    )
-                                    .clickable {
-                                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                        onSelectBgMode(CanvasBackgroundMode.BLUR)
-                                        activeSubOption = CanvasSubOption.BLUR
-                                    },
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Filled.BlurOn,
-                                    contentDescription = stringResource(R.string.canvas_bg_blur),
-                                    tint = if (isBlurActive) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
-                                    modifier = Modifier.size(24.dp)
-                                )
-                            }
-                        }
-
-                        // 4. Color Sólido
-                        val isSolidActive = bgMode == CanvasBackgroundMode.SOLID
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text(
-                                text = stringResource(R.string.canvas_bg_solid),
-                                fontSize = 12.sp,
-                                fontWeight = if (isSolidActive) FontWeight.Bold else FontWeight.Medium,
-                                color = if (isSolidActive) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1
-                            )
-                            Spacer(modifier = Modifier.height(6.dp))
-                            Box(
-                                modifier = Modifier
-                                    .size(width = 68.dp, height = 54.dp)
-                                    .clip(RoundedCornerShape(18.dp))
-                                    .background(
-                                        if (isSolidActive) MaterialTheme.colorScheme.primaryContainer
-                                        else MaterialTheme.colorScheme.surfaceContainerHighest
-                                    )
-                                    .clickable {
-                                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                        onSelectBgMode(CanvasBackgroundMode.SOLID)
-                                        activeSubOption = CanvasSubOption.COLOR
-                                    },
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.Center
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Filled.FormatColorFill,
-                                        contentDescription = stringResource(R.string.canvas_bg_solid),
-                                        tint = if (isSolidActive) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
-                                        modifier = Modifier.size(20.dp)
-                                    )
-                                    Spacer(modifier = Modifier.width(4.dp))
-                                    Box(
-                                        modifier = Modifier
-                                            .size(12.dp)
-                                            .clip(CircleShape)
-                                            .background(selectedSolidColor)
-                                            .border(1.dp, MaterialTheme.colorScheme.outline, CircleShape)
-                                    )
-                                }
-                            }
-                        }
-
-                        VerticalDivider(
-                            modifier = Modifier
-                                .height(44.dp)
-                                .padding(vertical = 4.dp),
-                            color = MaterialTheme.colorScheme.outlineVariant
-                        )
-
-                        // 5. Restablecer Lienzo
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text(
-                                text = stringResource(R.string.action_reset),
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.Medium,
-                                color = MaterialTheme.colorScheme.primary,
-                                maxLines = 1
-                            )
-                            Spacer(modifier = Modifier.height(6.dp))
-                            Box(
-                                modifier = Modifier
-                                    .size(width = 68.dp, height = 54.dp)
-                                    .clip(RoundedCornerShape(18.dp))
-                                    .background(MaterialTheme.colorScheme.surfaceContainerHighest)
-                                    .clickable {
-                                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                        onResetCanvas()
-                                    },
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Filled.Refresh,
-                                    contentDescription = stringResource(R.string.canvas_reset),
-                                    tint = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.size(24.dp)
-                                )
-                            }
                         }
                     }
                 }
 
                 CanvasSubOption.AXIS_X -> {
-                    // MODO B: Dial de ajuste de expansión Horizontal X
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 12.dp, horizontal = 16.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        // Título en píldora compacta superior
-                        Box(
-                            modifier = Modifier
-                                .clip(CircleShape)
-                                .background(MaterialTheme.colorScheme.surfaceContainerHighest)
-                                .padding(horizontal = 16.dp, vertical = 6.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Filled.SwapHoriz,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.size(18.dp)
-                                )
-                                Text(
-                                    text = "${stringResource(R.string.canvas_axis_x)}: ${(paddingX * 100).roundToInt()}%",
-                                    fontSize = 13.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.onSurface
-                                )
-                            }
-                        }
-
-                        Spacer(modifier = Modifier.height(12.dp))
-
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            SliderWithTrackIcons(
-                                value = paddingX,
-                                onValueChange = onPaddingXChange,
-                                valueRange = 0f..1f,
-                                startIcon = Icons.Filled.SwapHoriz,
-                                endIcon = Icons.Filled.SwapHoriz,
-                                colors = SliderDefaults.colors(
-                                    thumbColor = MaterialTheme.colorScheme.primary,
-                                    activeTrackColor = MaterialTheme.colorScheme.primary,
-                                    inactiveTrackColor = MaterialTheme.colorScheme.surfaceContainerHighest
-                                ),
-                                modifier = Modifier.weight(1f)
-                            )
-                            if (paddingX > 0f) {
-                                IconButton(
-                                    onClick = {
-                                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                        onPaddingXChange(0f)
-                                    }
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Filled.Refresh,
-                                        contentDescription = stringResource(R.string.action_reset),
-                                        tint = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
-                            }
-                        }
-
-                        Spacer(modifier = Modifier.height(8.dp))
-
-                        Button(
-                            onClick = {
-                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                activeSubOption = null
-                            },
-                            shape = CircleShape,
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = MaterialTheme.colorScheme.primaryContainer,
-                                contentColor = MaterialTheme.colorScheme.onPrimaryContainer
-                            ),
-                            modifier = Modifier.height(42.dp)
-                        ) {
-                            Text(
-                                text = stringResource(R.string.action_done),
-                                fontSize = 14.sp,
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
-                    }
+                    EditorExpressiveSlider(
+                        label = stringResource(R.string.canvas_axis_x),
+                        formattedValue = "${(paddingX * 100).roundToInt()}%",
+                        value = paddingX,
+                        onValueChange = onPaddingXChange,
+                        valueRange = 0f..1f,
+                        onGestureStart = onGestureStart,
+                        modifier = Modifier.fillMaxWidth()
+                    )
                 }
 
                 CanvasSubOption.AXIS_Y -> {
-                    // MODO B: Dial de ajuste de expansión Vertical Y
+                    EditorExpressiveSlider(
+                        label = stringResource(R.string.canvas_axis_y),
+                        formattedValue = "${(paddingY * 100).roundToInt()}%",
+                        value = paddingY,
+                        onValueChange = onPaddingYChange,
+                        valueRange = 0f..1f,
+                        onGestureStart = onGestureStart,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+
+                CanvasSubOption.BACKDROP -> {
                     Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 12.dp, horizontal = 16.dp),
+                        modifier = Modifier.fillMaxWidth(),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        // Título en píldora compacta superior
-                        Box(
+                        CanvasBackdropSelectorRow(
+                            selectedMode = bgMode,
+                            onSelectMode = onSelectBgMode
+                        )
+                        NierikaHorizontalAnimatedContent(
+                            targetState = bgMode,
+                            isForward = { initial, target -> target.ordinal >= initial.ordinal },
+                            contentAlignment = Alignment.Center,
                             modifier = Modifier
-                                .clip(CircleShape)
-                                .background(MaterialTheme.colorScheme.surfaceContainerHighest)
-                                .padding(horizontal = 16.dp, vertical = 6.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Filled.SwapVert,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.size(18.dp)
-                                )
-                                Text(
-                                    text = "${stringResource(R.string.canvas_axis_y)}: ${(paddingY * 100).roundToInt()}%",
-                                    fontSize = 13.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.onSurface
-                                )
-                            }
-                        }
-
-                        Spacer(modifier = Modifier.height(12.dp))
-
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            SliderWithTrackIcons(
-                                value = paddingY,
-                                onValueChange = onPaddingYChange,
-                                valueRange = 0f..1f,
-                                startIcon = Icons.Filled.SwapVert,
-                                endIcon = Icons.Filled.SwapVert,
-                                colors = SliderDefaults.colors(
-                                    thumbColor = MaterialTheme.colorScheme.primary,
-                                    activeTrackColor = MaterialTheme.colorScheme.primary,
-                                    inactiveTrackColor = MaterialTheme.colorScheme.surfaceContainerHighest
-                                ),
-                                modifier = Modifier.weight(1f)
-                            )
-                            if (paddingY > 0f) {
-                                IconButton(
-                                    onClick = {
-                                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                        onPaddingYChange(0f)
-                                    }
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Filled.Refresh,
-                                        contentDescription = stringResource(R.string.action_reset),
-                                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                .fillMaxWidth()
+                                .padding(top = if (bgMode == CanvasBackgroundMode.NONE) 0.dp else tokens.spacing.elementGap),
+                            label = "canvasBackdropDetail"
+                        ) { mode ->
+                            when (mode) {
+                                CanvasBackgroundMode.NONE -> Spacer(modifier = Modifier.height(0.dp))
+                                CanvasBackgroundMode.BLUR -> {
+                                    EditorExpressiveSlider(
+                                        label = stringResource(R.string.canvas_blur_radius),
+                                        formattedValue = "${blurRadius.roundToInt()} px",
+                                        value = blurRadius,
+                                        onValueChange = onBlurRadiusChange,
+                                        valueRange = 1f..50f,
+                                        onGestureStart = onGestureStart,
+                                        modifier = Modifier.fillMaxWidth()
+                                    )
+                                }
+                                CanvasBackgroundMode.SOLID -> {
+                                    CanvasSolidColorRow(
+                                        selectedSolidColor = selectedSolidColor,
+                                        onSolidColorChange = onSolidColorChange
                                     )
                                 }
                             }
                         }
-
-                        Spacer(modifier = Modifier.height(8.dp))
-
-                        Button(
-                            onClick = {
-                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                activeSubOption = null
-                            },
-                            shape = CircleShape,
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = MaterialTheme.colorScheme.primaryContainer,
-                                contentColor = MaterialTheme.colorScheme.onPrimaryContainer
-                            ),
-                            modifier = Modifier.height(42.dp)
-                        ) {
-                            Text(
-                                text = stringResource(R.string.action_done),
-                                fontSize = 14.sp,
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
                     }
                 }
+            }
+        }
+    }
+}
 
-                CanvasSubOption.BLUR -> {
-                    // MODO B: Dial de radio de desenfoque
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 12.dp, horizontal = 16.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        // Título en píldora compacta superior
-                        Box(
-                            modifier = Modifier
-                                .clip(CircleShape)
-                                .background(MaterialTheme.colorScheme.surfaceContainerHighest)
-                                .padding(horizontal = 16.dp, vertical = 6.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Filled.BlurOn,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.size(18.dp)
-                                )
-                                Text(
-                                    text = "${stringResource(R.string.canvas_blur_radius)}: ${blurRadius.roundToInt()} px",
-                                    fontSize = 13.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.onSurface
-                                )
-                            }
-                        }
+@Composable
+internal fun DeviceFrameTypeRow(
+    selectedType: DeviceFrameType,
+    onSelectType: (DeviceFrameType) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val haptic = LocalHapticFeedback.current
+    val tokens = MaterialTheme.tokens
+    val context = LocalContext.current
+    NierikaConnectedButtonGroup(
+        items = DeviceFrameType.entries,
+        selectedItem = selectedType,
+        onItemSelected = { next ->
+            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+            onSelectType(next)
+        },
+        labelProvider = { type -> context.getString(type.labelResId) },
+        iconProvider = { type ->
+            when (type) {
+                DeviceFrameType.NONE -> NierikaIcons.Block
+                DeviceFrameType.PIXEL_PHONE -> NierikaIcons.Smartphone
+                DeviceFrameType.PIXEL_FOLD -> NierikaIcons.ViewCarousel
+            }
+        },
+        unselectedContainerColor = tokens.colors.surfaceContainerHigh,
+        unselectedContentColor = tokens.colors.onSurfaceVariant,
+        modifier = modifier
+    )
+}
 
-                        Spacer(modifier = Modifier.height(12.dp))
+@Composable
+internal fun DeviceFrameOptionsRow(
+    orientation: DeviceFrameOrientation,
+    fitMode: DeviceFrameFitMode,
+    finish: DeviceFrameFinish,
+    onToggleOrientation: () -> Unit,
+    onToggleFitMode: () -> Unit,
+    onSelectFinish: (DeviceFrameFinish) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val haptic = LocalHapticFeedback.current
+    val tokens = MaterialTheme.tokens
 
-                        SliderWithTrackIcons(
-                            value = blurRadius,
-                            onValueChange = onBlurRadiusChange,
-                            valueRange = 1f..50f,
-                            startIcon = Icons.Filled.BlurLinear,
-                            endIcon = Icons.Filled.BlurOn,
-                            colors = SliderDefaults.colors(
-                                thumbColor = MaterialTheme.colorScheme.primary,
-                                activeTrackColor = MaterialTheme.colorScheme.primary,
-                                inactiveTrackColor = MaterialTheme.colorScheme.surfaceContainerHighest
-                            ),
-                            modifier = Modifier.fillMaxWidth()
-                        )
-
-                        Spacer(modifier = Modifier.height(8.dp))
-
-                        Button(
-                            onClick = {
-                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                activeSubOption = null
-                            },
-                            shape = CircleShape,
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = MaterialTheme.colorScheme.primaryContainer,
-                                contentColor = MaterialTheme.colorScheme.onPrimaryContainer
-                            ),
-                            modifier = Modifier.height(42.dp)
-                        ) {
-                            Text(
-                                text = stringResource(R.string.action_done),
-                                fontSize = 14.sp,
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(tokens.spacing.elementGap, Alignment.CenterHorizontally),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        CompactFrameTogglePill(
+            iconRes = NierikaIcons.ScreenRotation,
+            label = stringResource(orientation.labelResId),
+            onClick = {
+                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                onToggleOrientation()
+            }
+        )
+        CompactFrameTogglePill(
+            iconRes = if (fitMode == DeviceFrameFitMode.FIT) NierikaIcons.FitScreen else NierikaIcons.AspectRatio,
+            label = stringResource(fitMode.labelResId),
+            onClick = {
+                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                onToggleFitMode()
+            }
+        )
+        DeviceFrameFinish.entries.forEach { item ->
+            key(item) {
+                val swatchColor = resolveDeviceFrameColors(item).swatchPreviewColor
+                CanvasCircleSwatch(
+                    color = swatchColor,
+                    isSelected = finish == item,
+                    contentDescription = stringResource(item.labelResId),
+                    onClick = {
+                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                        onSelectFinish(item)
                     }
-                }
+                )
+            }
+        }
+    }
+}
 
-                CanvasSubOption.COLOR -> {
-                    // MODO B: Selector de paleta de colores sólidos
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 12.dp, horizontal = 16.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        // Título en píldora compacta superior
-                        Box(
-                            modifier = Modifier
-                                .clip(CircleShape)
-                                .background(MaterialTheme.colorScheme.surfaceContainerHighest)
-                                .padding(horizontal = 16.dp, vertical = 6.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Filled.FormatColorFill,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.size(18.dp)
-                                )
-                                Text(
-                                    text = stringResource(R.string.canvas_bg_solid),
-                                    fontSize = 13.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.onSurface
-                                )
-                            }
-                        }
+@Composable
+internal fun CanvasBackdropSelectorRow(
+    selectedMode: CanvasBackgroundMode,
+    onSelectMode: (CanvasBackgroundMode) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val haptic = LocalHapticFeedback.current
+    val tokens = MaterialTheme.tokens
+    val context = LocalContext.current
+    NierikaConnectedButtonGroup(
+        items = CanvasBackgroundMode.entries,
+        selectedItem = selectedMode,
+        onItemSelected = { mode ->
+            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+            onSelectMode(mode)
+        },
+        labelProvider = { mode ->
+            val res = when (mode) {
+                CanvasBackgroundMode.NONE -> R.string.canvas_bg_none
+                CanvasBackgroundMode.BLUR -> R.string.canvas_bg_blur
+                CanvasBackgroundMode.SOLID -> R.string.canvas_bg_solid
+            }
+            context.getString(res)
+        },
+        iconProvider = { mode ->
+            when (mode) {
+                CanvasBackgroundMode.NONE -> NierikaIcons.Block
+                CanvasBackgroundMode.BLUR -> NierikaIcons.LensBlur
+                CanvasBackgroundMode.SOLID -> NierikaIcons.FormatColorFill
+            }
+        },
+        unselectedContainerColor = tokens.colors.surfaceContainerHigh,
+        unselectedContentColor = tokens.colors.onSurfaceVariant,
+        modifier = modifier
+    )
+}
 
-                        Spacer(modifier = Modifier.height(12.dp))
-
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .horizontalScroll(rememberScrollState()),
-                            horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            solidColorPalette.forEach { color ->
-                                val isSelected = selectedSolidColor == color
-                                Box(
-                                    modifier = Modifier
-                                        .size(38.dp)
-                                        .clip(CircleShape)
-                                        .background(color)
-                                        .border(
-                                            width = if (isSelected) 3.dp else 1.dp,
-                                            color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
-                                            shape = CircleShape
-                                        )
-                                        .clickable {
-                                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                            onSolidColorChange(color)
-                                        }
-                                )
-                            }
-                        }
-
-                        Spacer(modifier = Modifier.height(14.dp))
-
-                        Button(
-                            onClick = {
-                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                activeSubOption = null
-                            },
-                            shape = CircleShape,
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = MaterialTheme.colorScheme.primaryContainer,
-                                contentColor = MaterialTheme.colorScheme.onPrimaryContainer
-                            ),
-                            modifier = Modifier.height(42.dp)
-                        ) {
-                            Text(
-                                text = stringResource(R.string.action_done),
-                                fontSize = 14.sp,
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
+@Composable
+internal fun CanvasSolidColorRow(
+    selectedSolidColor: Color,
+    onSolidColorChange: (Color) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val haptic = LocalHapticFeedback.current
+    val tokens = MaterialTheme.tokens
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(tokens.button.minHeight)
+            .horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(tokens.editor.connectedGap, Alignment.CenterHorizontally),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        solidColorPalette.forEach { color ->
+            key(color.value) {
+                CanvasCircleSwatch(
+                    color = color,
+                    isSelected = selectedSolidColor == color,
+                    contentDescription = null,
+                    onClick = {
+                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                        onSolidColorChange(color)
                     }
-                }
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun CompactFrameTogglePill(
+    iconRes: Int,
+    label: String,
+    onClick: () -> Unit
+) {
+    val tokens = MaterialTheme.tokens
+    Row(
+        modifier = Modifier
+            .height(tokens.editor.sliderTrackHeight)
+            .clip(tokens.shapes.pill)
+            .clickable(role = Role.Button, onClick = onClick)
+            .background(tokens.colors.secondaryContainer)
+            .padding(horizontal = tokens.spacing.elementGap),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(tokens.spacing.inlineGap)
+    ) {
+        Icon(
+            painter = painterResource(iconRes),
+            contentDescription = label,
+            tint = tokens.colors.onSecondaryContainer,
+            modifier = Modifier.size(tokens.editor.iconSizeCompact)
+        )
+        Text(
+            text = label,
+            style = tokens.editor.compactLabelStyle,
+            fontWeight = FontWeight.SemiBold,
+            color = tokens.colors.onSecondaryContainer,
+            maxLines = 1
+        )
+    }
+}
+
+@Composable
+internal fun CanvasCircleSwatch(
+    color: Color,
+    isSelected: Boolean,
+    contentDescription: String?,
+    onClick: () -> Unit
+) {
+    val tokens = MaterialTheme.tokens
+    val tickColor = if (color.luminance() > 0.5f) Color.Black else Color.White
+    Box(
+        modifier = Modifier
+            .size(tokens.button.minHeight)
+            .clip(tokens.shapes.pill)
+            .clickable(role = Role.RadioButton, onClick = onClick),
+        contentAlignment = Alignment.Center
+    ) {
+        Box(
+            modifier = Modifier
+                .size(if (isSelected) tokens.editor.swatchSelectedSize else tokens.editor.swatchSize)
+                .clip(tokens.shapes.pill)
+                .background(color)
+                .border(
+                    width = if (isSelected) 3.dp else 1.dp,
+                    color = if (isSelected) tokens.editor.swatchSelectedBorder else tokens.editor.swatchBorder,
+                    shape = tokens.shapes.pill
+                ),
+            contentAlignment = Alignment.Center
+        ) {
+            if (isSelected) {
+                Icon(
+                    painter = painterResource(NierikaIcons.Check),
+                    contentDescription = contentDescription,
+                    tint = tickColor,
+                    modifier = Modifier.size(14.dp)
+                )
             }
         }
     }

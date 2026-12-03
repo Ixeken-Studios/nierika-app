@@ -26,18 +26,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.ArrowDownward
-import androidx.compose.material.icons.filled.ArrowUpward
-import androidx.compose.material.icons.filled.AutoAwesomeMosaic
-import androidx.compose.material.icons.filled.CalendarToday
-import androidx.compose.material.icons.filled.CalendarViewMonth
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.FolderZip
-import androidx.compose.material.icons.filled.GridView
-import androidx.compose.material.icons.filled.History
-import androidx.compose.material.icons.filled.Menu
+import androidx.compose.ui.res.painterResource
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -53,19 +42,22 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
+import com.ixeken.nierika.core.designsystem.icon.NierikaIcons
 import com.ixeken.nierika.core.designsystem.R
 import com.ixeken.nierika.core.designsystem.component.ButtonWithAnimatedShape
 import com.ixeken.nierika.core.designsystem.component.IconButtonWithAnimatedShape
+import com.ixeken.nierika.core.designsystem.component.NierikaBackButton
 import com.ixeken.nierika.core.designsystem.component.NierikaConnectedButtonGroup
 import com.ixeken.nierika.core.designsystem.component.SwitchWithThumbIcon
 import com.ixeken.nierika.core.designsystem.theme.nierikaMotionScheme
-import com.ixeken.nierika.feature.collections.AlbumLayout
+import com.ixeken.nierika.core.domain.model.DateGroupPeriod
+import com.ixeken.nierika.core.domain.model.LayoutMode
 import com.ixeken.nierika.feature.collections.AlbumSortBy
 import com.ixeken.nierika.feature.collections.AlbumSorting
 
 /**
  * Panel lateral modal (Side Sheet) de opciones del álbum.
- * Permite configurar ordenación, layout (Day, Month, Comfy), visualización de fechas,
+ * Permite configurar ordenación, densidad de retícula, agrupación temporal,
  * exportación a formato ZIP y eliminación del álbum.
  */
 @Composable
@@ -76,8 +68,10 @@ fun AlbumOptionsSideSheet(
     onSortByChange: (AlbumSortBy) -> Unit,
     sortingMode: AlbumSorting,
     onSortingChange: (AlbumSorting) -> Unit,
-    layoutMode: AlbumLayout,
-    onLayoutChange: (AlbumLayout) -> Unit,
+    layoutMode: LayoutMode,
+    onLayoutChange: (LayoutMode) -> Unit,
+    groupPeriod: DateGroupPeriod,
+    onGroupPeriodChange: (DateGroupPeriod) -> Unit,
     showDatesInGrid: Boolean,
     onShowDatesChange: (Boolean) -> Unit,
     onExportAlbumClick: () -> Unit,
@@ -132,20 +126,12 @@ fun AlbumOptionsSideSheet(
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.Start,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 12.dp, vertical = 12.dp)
                 ) {
-                    IconButtonWithAnimatedShape(
-                        onClick = onDismiss
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(R.string.action_back),
-                            tint = MaterialTheme.colorScheme.onSurface
-                        )
-                    }
+                    NierikaBackButton(onClick = onDismiss)
                     Text(
                         text = stringResource(R.string.options_title),
                         color = MaterialTheme.colorScheme.onSurface,
@@ -187,8 +173,8 @@ fun AlbumOptionsSideSheet(
                         },
                         iconProvider = { sort ->
                             when (sort) {
-                                AlbumSortBy.DATE -> Icons.Filled.CalendarToday
-                                AlbumSortBy.DATE_ADDED -> Icons.Filled.History
+                                AlbumSortBy.DATE -> NierikaIcons.CalendarToday
+                                AlbumSortBy.DATE_ADDED -> NierikaIcons.History
                             }
                         }
                     )
@@ -220,84 +206,22 @@ fun AlbumOptionsSideSheet(
                         },
                         iconProvider = { sort ->
                             when (sort) {
-                                AlbumSorting.TOP_TO_BOTTOM -> Icons.Filled.ArrowDownward
-                                AlbumSorting.BOTTOM_TO_TOP -> Icons.Filled.ArrowUpward
+                                AlbumSorting.TOP_TO_BOTTOM -> NierikaIcons.ArrowDownward
+                                AlbumSorting.BOTTOM_TO_TOP -> NierikaIcons.ArrowUpward
                             }
                         }
                     )
 
                     Spacer(modifier = Modifier.height(24.dp))
 
-                    Text(
-                        text = stringResource(R.string.options_layout),
-                        color = MaterialTheme.colorScheme.onSurface,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
+                    MediaGridDisplayOptionsSection(
+                        selectedLayoutMode = layoutMode,
+                        onLayoutModeChange = onLayoutChange,
+                        selectedGroupPeriod = groupPeriod,
+                        onGroupPeriodChange = onGroupPeriodChange,
+                        showDatesInGrid = showDatesInGrid,
+                        onShowDatesInGridChange = onShowDatesChange
                     )
-                    Spacer(modifier = Modifier.height(12.dp))
-
-                    val dayLabel = stringResource(R.string.layout_day)
-                    val monthLabel = stringResource(R.string.layout_month)
-                    val comfortableLabel = stringResource(R.string.layout_comfortable)
-
-                    NierikaConnectedButtonGroup(
-                        items = listOf(AlbumLayout.DAY, AlbumLayout.MONTH, AlbumLayout.COMFORTABLE),
-                        selectedItem = layoutMode,
-                        onItemSelected = onLayoutChange,
-                        isLarge = true,
-                        labelProvider = { layout ->
-                            when (layout) {
-                                AlbumLayout.DAY -> dayLabel
-                                AlbumLayout.MONTH -> monthLabel
-                                AlbumLayout.COMFORTABLE -> comfortableLabel
-                            }
-                        },
-                        iconProvider = { layout ->
-                            when (layout) {
-                                AlbumLayout.DAY -> Icons.Filled.GridView
-                                AlbumLayout.MONTH -> Icons.Filled.CalendarViewMonth
-                                AlbumLayout.COMFORTABLE -> Icons.Filled.AutoAwesomeMosaic
-                            }
-                        }
-                    )
-
-                    Spacer(modifier = Modifier.height(24.dp))
-
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(16.dp))
-                            .clickable { onShowDatesChange(!showDatesInGrid) }
-                            .padding(vertical = 8.dp, horizontal = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .weight(1f)
-                                .padding(end = 12.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(16.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Filled.Menu,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onSurface,
-                                modifier = Modifier.size(24.dp)
-                            )
-                            Text(
-                                text = stringResource(R.string.options_show_dates),
-                                color = MaterialTheme.colorScheme.onSurface,
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
-
-                        SwitchWithThumbIcon(
-                            checked = showDatesInGrid,
-                            onCheckedChange = onShowDatesChange
-                        )
-                    }
 
                     Spacer(modifier = Modifier.height(28.dp))
 
@@ -312,7 +236,7 @@ fun AlbumOptionsSideSheet(
                         contentPadding = PaddingValues(vertical = 14.dp, horizontal = 16.dp)
                     ) {
                         Icon(
-                            imageVector = Icons.Filled.FolderZip,
+                            painter = painterResource(NierikaIcons.FolderZip),
                             contentDescription = null,
                             modifier = Modifier.size(22.dp)
                         )
@@ -337,7 +261,7 @@ fun AlbumOptionsSideSheet(
                         contentPadding = PaddingValues(vertical = 14.dp, horizontal = 16.dp)
                     ) {
                         Icon(
-                            imageVector = Icons.Filled.Delete,
+                            painter = painterResource(NierikaIcons.Delete),
                             contentDescription = null,
                             modifier = Modifier.size(22.dp)
                         )

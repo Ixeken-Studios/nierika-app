@@ -4,19 +4,31 @@ import androidx.compose.ui.graphics.ColorMatrix
 import kotlin.math.abs
 
 /**
- * Utilidad encargada de calcular matrices de color (ColorMatrix) nativas para Compose.
- * Procesa en tiempo real: brillo, contraste, saturación, altas luces, sombras y temperatura de color.
+ * Utilidad encargada de calcular matrices de color nativas para Compose y OpenGL en Media3.
+ * Procesa brillo, contraste, saturacion, altas luces, sombras y temperatura en una sola pasada.
  */
 object ColorMatrixUtils {
 
     /**
-     * Genera una matriz de color combinada aplicando transformaciones de color aceleradas por hardware.
-     * @param brightness Rango [-1f, 1f], valor neutro 0f.
-     * @param contrast Rango [0.2f, 2f], valor neutro 1f.
-     * @param saturation Rango [0f, 2f], valor neutro 1f.
-     * @param highlights Rango [-1f, 1f], valor neutro 0f.
-     * @param shadows Rango [-1f, 1f], valor neutro 0f.
-     * @param temperature Rango [-1f, 1f], valor neutro 0f.
+     * Determina si todos los parametros de color permanecen en su estado neutro para evitar
+     * asignaciones de matriz y copias de bitmap innecesarias.
+     */
+    fun isNeutral(
+        brightness: Float = 0f,
+        contrast: Float = 1f,
+        saturation: Float = 1f,
+        highlights: Float = 0f,
+        shadows: Float = 0f,
+        temperature: Float = 0f
+    ): Boolean = abs(brightness) <= 0.001f &&
+        abs(contrast - 1f) <= 0.001f &&
+        abs(saturation - 1f) <= 0.001f &&
+        abs(highlights) <= 0.001f &&
+        abs(shadows) <= 0.001f &&
+        abs(temperature) <= 0.001f
+
+    /**
+     * Genera una matriz de color combinada acelerada por hardware.
      */
     fun createColorMatrix(
         brightness: Float = 0f,
@@ -26,17 +38,14 @@ object ColorMatrixUtils {
         shadows: Float = 0f,
         temperature: Float = 0f
     ): ColorMatrix {
-        // 1. Matriz de Saturación
         val satMatrix = ColorMatrix().apply {
             setToSaturation(saturation)
         }
 
-        // 2. Matriz de Contraste, Brillo, Altas Luces y Sombras
         val c = contrast * (1f + highlights * 0.15f)
         val shadowOffset = shadows * 35f
         val translate = (0.5f * (1f - c) * 255f) + (brightness * 255f) + shadowOffset
 
-        // 3. Modificación de Temperatura de Color (Warmth)
         val rScale = if (temperature > 0f) 1f + (temperature * 0.15f) else 1f - (abs(temperature) * 0.1f)
         val gScale = 1f
         val bScale = if (temperature < 0f) 1f + (abs(temperature) * 0.15f) else 1f - (temperature * 0.1f)
@@ -54,8 +63,19 @@ object ColorMatrixUtils {
     }
 
     /**
-     * Multiplica dos matrices de 4x5 en el espacio de transformación RGBA.
+     * Convierte una [ColorMatrix] 4x5 en orden por filas de Android a una matriz 4x4 en orden
+     * por columnas compatible con `RgbMatrix` de Media3 OpenGL sobre el vector `(R, G, B, 1)`.
      */
+    fun toOpenGlRgbMatrix4x4(colorMatrix: ColorMatrix): FloatArray {
+        val m = colorMatrix.values
+        return floatArrayOf(
+            m[0], m[5], m[10], 0f,
+            m[1], m[6], m[11], 0f,
+            m[2], m[7], m[12], 0f,
+            m[4] / 255f, m[9] / 255f, m[14] / 255f, 1f
+        )
+    }
+
     private fun multiplyMatrices(m1: ColorMatrix, m2: ColorMatrix): ColorMatrix {
         val a = m1.values
         val b = m2.values

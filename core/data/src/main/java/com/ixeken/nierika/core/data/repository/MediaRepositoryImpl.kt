@@ -90,15 +90,16 @@ class MediaRepositoryImpl @Inject constructor(
     ): Flow<PagingData<MediaItem>> {
         return Pager(
             config = PagingConfig(
-                pageSize = 60,
-                initialLoadSize = 60,
-                prefetchDistance = 20,
+                pageSize = 5000,
+                initialLoadSize = 5000,
+                prefetchDistance = 500,
                 enablePlaceholders = false
             ),
             pagingSourceFactory = { MediaPagingSource(fetcher, sortOrder, quickFilter) }
         ).flow.map { pagingData ->
+            val metadataMap = metadataDao.getAllMetadata().first().associateBy { it.mediaId }
             pagingData.map { raw ->
-                val metadata = metadataDao.getMetadata(raw.id)
+                val metadata = metadataMap[raw.id]
                 MediaItem(
                     id = raw.id,
                     uri = raw.uriString,

@@ -1,63 +1,45 @@
 package com.ixeken.nierika.feature.settings
 
-import androidx.activity.compose.BackHandler
+import com.ixeken.nierika.core.designsystem.icon.NierikaIcons
+import com.ixeken.nierika.core.designsystem.util.predictiveBackScale
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.DisplaySettings
-import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.Palette
-import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.ListItem
-import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import com.ixeken.nierika.core.designsystem.component.IconButtonWithAnimatedShape
+import com.ixeken.nierika.core.designsystem.component.NierikaSegmentedGroup
+import com.ixeken.nierika.core.designsystem.component.NierikaSegmentedNavigationItem
+import com.ixeken.nierika.core.designsystem.component.NierikaSegmentedSection
+import com.ixeken.nierika.core.designsystem.component.NierikaSegmentedShapes
 import com.ixeken.nierika.core.designsystem.component.NierikaWalkthroughSheet
+import com.ixeken.nierika.feature.settings.components.SettingsCollapsibleScaffold
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ixeken.nierika.core.designsystem.R
 import com.ixeken.nierika.core.designsystem.theme.nierikaMotionScheme
+import com.ixeken.nierika.core.designsystem.theme.tokens.tokens
 
 /**
- * Pantalla de Ajustes (SettingsScreen) que sigue estrictamente M3 Expressive,
- * los tokens de tema oscuro y la maqueta proporcionada.
+ * Pantalla raíz de Ajustes (SettingsScreen) alineada con Material 3 Expressive.
+ * Organiza las entradas en dos grupos simétricos por dominio: Personalización y Aplicación y privacidad.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -67,151 +49,178 @@ fun SettingsScreen(
     onNavigateToAppearance: () -> Unit = {},
     onNavigateToAbout: () -> Unit = {},
     modifier: Modifier = Modifier,
+    sessionKey: Int = 0,
+    enabled: Boolean = true,
     viewModel: SettingsViewModel = hiltViewModel()
 ) {
-    val uiState by viewModel.uiState.collectAsState()
-    val userPreferences by viewModel.userPreferences.collectAsState()
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val userPreferences by viewModel.userPreferences.collectAsStateWithLifecycle()
     val motionScheme = MaterialTheme.nierikaMotionScheme
+    val tokens = MaterialTheme.tokens
     var isAppearanceVisible by remember { mutableStateOf(false) }
     var isDisplayVisible by remember { mutableStateOf(false) }
+    var isGalleryViewerVisible by remember { mutableStateOf(false) }
     var isPrivacySecurityVisible by remember { mutableStateOf(false) }
     var isAboutVisible by remember { mutableStateOf(false) }
     var isLanguageBsVisible by remember { mutableStateOf(false) }
 
-    BackHandler(onBack = {
+    var rootSessionToken by remember(sessionKey) { mutableIntStateOf(0) }
+    var appearanceSessionToken by remember { mutableIntStateOf(0) }
+    var displaySessionToken by remember { mutableIntStateOf(0) }
+    var galleryViewerSessionToken by remember { mutableIntStateOf(0) }
+    var privacySessionToken by remember { mutableIntStateOf(0) }
+    var aboutSessionToken by remember { mutableIntStateOf(0) }
+
+    val rootCascadeKey = remember(sessionKey, rootSessionToken) { "settings_root_${sessionKey}_$rootSessionToken" }
+
+    val handleBack: () -> Unit = {
         when {
-            isAboutVisible -> isAboutVisible = false
-            isPrivacySecurityVisible -> isPrivacySecurityVisible = false
-            isDisplayVisible -> isDisplayVisible = false
-            isAppearanceVisible -> isAppearanceVisible = false
+            isAboutVisible -> {
+                isAboutVisible = false
+                rootSessionToken++
+            }
+            isPrivacySecurityVisible -> {
+                isPrivacySecurityVisible = false
+                rootSessionToken++
+            }
+            isGalleryViewerVisible -> {
+                isGalleryViewerVisible = false
+                rootSessionToken++
+            }
+            isDisplayVisible -> {
+                isDisplayVisible = false
+                rootSessionToken++
+            }
+            isAppearanceVisible -> {
+                isAppearanceVisible = false
+                rootSessionToken++
+            }
             else -> onBackClick()
         }
-    })
+    }
+
+    val isAnySubscreenOpen = isAppearanceVisible ||
+        isDisplayVisible ||
+        isGalleryViewerVisible ||
+        isPrivacySecurityVisible ||
+        isAboutVisible
 
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
+            .predictiveBackScale(
+                enabled = enabled && !isAnySubscreenOpen,
+                onBack = handleBack
+            )
+            .background(tokens.screen.scaffoldSurface)
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .statusBarsPadding()
-                .padding(horizontal = 16.dp)
-        ) {
-            // Top Bar
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(16.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = 12.dp)
-            ) {
-                IconButtonWithAnimatedShape(
-                    onClick = {
-                        when {
-                            isAboutVisible -> isAboutVisible = false
-                            isPrivacySecurityVisible -> isPrivacySecurityVisible = false
-                            isDisplayVisible -> isDisplayVisible = false
-                            isAppearanceVisible -> isAppearanceVisible = false
-                            else -> onBackClick()
-                        }
-                    },
-                    buttonSize = 44.dp
-                ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = stringResource(R.string.action_back),
-                        tint = MaterialTheme.colorScheme.onBackground
-                    )
-                }
-
-                Text(
-                    text = stringResource(R.string.settings_title),
-                    color = MaterialTheme.colorScheme.onBackground,
-                    fontSize = 28.sp,
-                    fontWeight = FontWeight.Bold
-                )
-            }
-
-            // Scrollable Content
+        SettingsCollapsibleScaffold(
+            title = stringResource(R.string.settings_title),
+            onBackClick = handleBack
+        ) { innerPadding ->
             Column(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f)
+                    .fillMaxSize()
+                    .padding(top = innerPadding.calculateTopPadding())
                     .verticalScroll(rememberScrollState())
-                    .padding(bottom = 24.dp),
-                verticalArrangement = Arrangement.spacedBy(20.dp)
+                    .padding(horizontal = tokens.screen.horizontalMargin)
+                    .padding(
+                        top = tokens.spacing.elementGap,
+                        bottom = tokens.screen.sectionGap + innerPadding.calculateBottomPadding()
+                    ),
+                verticalArrangement = Arrangement.spacedBy(tokens.screen.sectionGap)
             ) {
-                // Section 1: Preferences
-                SettingsSection(title = stringResource(R.string.settings_section_preferences)) {
-                    SettingsNavigationItem(
-                        icon = Icons.Filled.Palette,
-                        title = stringResource(R.string.settings_appearance_title),
-                        subtitle = stringResource(R.string.settings_appearance_subtitle),
-                        onClick = {
-                            isAppearanceVisible = true
-                            onNavigateToAppearance()
-                        }
-                    )
-                    androidx.compose.material3.HorizontalDivider(
-                        modifier = Modifier.padding(horizontal = 16.dp),
-                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f)
-                    )
-                    SettingsNavigationItem(
-                        icon = Icons.Filled.DisplaySettings,
-                        title = stringResource(R.string.settings_display_title),
-                        subtitle = stringResource(R.string.settings_display_subtitle),
-                        onClick = {
-                            isDisplayVisible = true
-                        }
-                    )
-                    androidx.compose.material3.HorizontalDivider(
-                        modifier = Modifier.padding(horizontal = 16.dp),
-                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f)
-                    )
-                    SettingsNavigationItem(
-                        icon = Icons.Filled.Translate,
-                        title = stringResource(R.string.settings_language_title),
-                        subtitle = when (userPreferences.selectedLanguage) {
-                            "es" -> stringResource(R.string.language_spanish_mx)
-                            "en" -> stringResource(R.string.language_english_us)
-                            else -> stringResource(R.string.language_system_default)
-                        },
-                        onClick = {
-                            isLanguageBsVisible = true
-                        }
-                    )
+                // Sección 1: Personalización
+                NierikaSegmentedSection(title = stringResource(R.string.settings_section_customization)) {
+                    NierikaSegmentedGroup {
+                        NierikaSegmentedNavigationItem(
+                            icon = NierikaIcons.Palette,
+                            title = stringResource(R.string.settings_appearance_title),
+                            subtitle = stringResource(R.string.settings_appearance_subtitle),
+                            shape = NierikaSegmentedShapes.forIndex(index = 0, count = 3),
+                            cascadeIndex = 0,
+                            cascadeKey = rootCascadeKey,
+                            onClick = {
+                                appearanceSessionToken++
+                                isAppearanceVisible = true
+                                onNavigateToAppearance()
+                            }
+                        )
+                        NierikaSegmentedNavigationItem(
+                            icon = NierikaIcons.DisplaySettings,
+                            title = stringResource(R.string.settings_interface_effects_title),
+                            subtitle = stringResource(R.string.settings_interface_effects_subtitle),
+                            shape = NierikaSegmentedShapes.forIndex(index = 1, count = 3),
+                            cascadeIndex = 1,
+                            cascadeKey = rootCascadeKey,
+                            onClick = {
+                                displaySessionToken++
+                                isDisplayVisible = true
+                            }
+                        )
+                        NierikaSegmentedNavigationItem(
+                            icon = NierikaIcons.PhotoLibrary,
+                            title = stringResource(R.string.settings_gallery_viewer_title),
+                            subtitle = stringResource(R.string.settings_gallery_viewer_subtitle),
+                            shape = NierikaSegmentedShapes.forIndex(index = 2, count = 3),
+                            cascadeIndex = 2,
+                            cascadeKey = rootCascadeKey,
+                            onClick = {
+                                galleryViewerSessionToken++
+                                isGalleryViewerVisible = true
+                            }
+                        )
+                    }
                 }
 
-                // Section 2: Privacy and security
-                SettingsSection(title = stringResource(R.string.settings_section_privacy_security)) {
-                    SettingsNavigationItem(
-                        icon = Icons.Filled.Lock,
-                        title = stringResource(R.string.settings_section_privacy_security),
-                        subtitle = stringResource(R.string.settings_privacy_security_subtitle),
-                        onClick = {
-                            isPrivacySecurityVisible = true
-                        }
-                    )
-                }
-
-                // Section 3: About
-                SettingsSection(title = stringResource(R.string.settings_section_about)) {
-                    SettingsNavigationItem(
-                        icon = Icons.Filled.Info,
-                        title = stringResource(R.string.settings_nierika_about_title),
-                        subtitle = stringResource(R.string.settings_nierika_about_subtitle),
-                        onClick = {
-                            isAboutVisible = true
-                            onNavigateToAbout()
-                        }
-                    )
+                // Sección 2: Aplicación y privacidad
+                NierikaSegmentedSection(title = stringResource(R.string.settings_section_privacy_app)) {
+                    NierikaSegmentedGroup {
+                        NierikaSegmentedNavigationItem(
+                            icon = NierikaIcons.ShieldLock,
+                            title = stringResource(R.string.settings_section_privacy_security),
+                            subtitle = stringResource(R.string.settings_privacy_security_subtitle),
+                            shape = NierikaSegmentedShapes.forIndex(index = 0, count = 3),
+                            cascadeIndex = 3,
+                            cascadeKey = rootCascadeKey,
+                            onClick = {
+                                privacySessionToken++
+                                isPrivacySecurityVisible = true
+                            }
+                        )
+                        NierikaSegmentedNavigationItem(
+                            icon = NierikaIcons.Translate,
+                            title = stringResource(R.string.settings_language_title),
+                            subtitle = when (userPreferences.selectedLanguage) {
+                                "es" -> stringResource(R.string.language_spanish_mx)
+                                "en" -> stringResource(R.string.language_english_us)
+                                else -> stringResource(R.string.language_system_default)
+                            },
+                            shape = NierikaSegmentedShapes.forIndex(index = 1, count = 3),
+                            cascadeIndex = 4,
+                            cascadeKey = rootCascadeKey,
+                            onClick = {
+                                isLanguageBsVisible = true
+                            }
+                        )
+                        NierikaSegmentedNavigationItem(
+                            icon = NierikaIcons.Info,
+                            title = stringResource(R.string.settings_nierika_about_title),
+                            subtitle = stringResource(R.string.settings_nierika_about_subtitle),
+                            shape = NierikaSegmentedShapes.forIndex(index = 2, count = 3),
+                            cascadeIndex = 5,
+                            cascadeKey = rootCascadeKey,
+                            onClick = {
+                                aboutSessionToken++
+                                isAboutVisible = true
+                                onNavigateToAbout()
+                            }
+                        )
+                    }
                 }
             }
         }
 
-        // Bottom Sheets
         val context = LocalContext.current
         LanguageSelectionBottomSheet(
             isVisible = isLanguageBsVisible,
@@ -243,73 +252,111 @@ fun SettingsScreen(
 
         AnimatedVisibility(
             visible = isAppearanceVisible,
-            enter = slideInHorizontally(
-                initialOffsetX = { it },
-                animationSpec = motionScheme.defaultSpatialSpec()
-            ),
+            enter = EnterTransition.None,
             exit = slideOutHorizontally(
                 targetOffsetX = { it },
                 animationSpec = motionScheme.defaultSpatialSpec()
             ),
             modifier = Modifier.fillMaxSize()
         ) {
-            AppearanceScreen(
-                viewModel = viewModel,
-                onBackClick = { isAppearanceVisible = false }
-            )
+            key(appearanceSessionToken) {
+                AppearanceScreen(
+                    viewModel = viewModel,
+                    sessionKey = appearanceSessionToken,
+                    enabled = isAppearanceVisible,
+                    onBackClick = {
+                        isAppearanceVisible = false
+                        rootSessionToken++
+                    }
+                )
+            }
         }
 
         AnimatedVisibility(
             visible = isDisplayVisible,
-            enter = slideInHorizontally(
-                initialOffsetX = { it },
-                animationSpec = motionScheme.defaultSpatialSpec()
-            ),
+            enter = EnterTransition.None,
             exit = slideOutHorizontally(
                 targetOffsetX = { it },
                 animationSpec = motionScheme.defaultSpatialSpec()
             ),
             modifier = Modifier.fillMaxSize()
         ) {
-            DisplayScreen(
-                viewModel = viewModel,
-                onBackClick = { isDisplayVisible = false }
-            )
+            key(displaySessionToken) {
+                DisplayScreen(
+                    viewModel = viewModel,
+                    sessionKey = displaySessionToken,
+                    enabled = isDisplayVisible,
+                    onBackClick = {
+                        isDisplayVisible = false
+                        rootSessionToken++
+                    }
+                )
+            }
+        }
+
+        AnimatedVisibility(
+            visible = isGalleryViewerVisible,
+            enter = EnterTransition.None,
+            exit = slideOutHorizontally(
+                targetOffsetX = { it },
+                animationSpec = motionScheme.defaultSpatialSpec()
+            ),
+            modifier = Modifier.fillMaxSize()
+        ) {
+            key(galleryViewerSessionToken) {
+                GallerySettingsScreen(
+                    viewModel = viewModel,
+                    sessionKey = galleryViewerSessionToken,
+                    enabled = isGalleryViewerVisible,
+                    onBackClick = {
+                        isGalleryViewerVisible = false
+                        rootSessionToken++
+                    }
+                )
+            }
         }
 
         AnimatedVisibility(
             visible = isPrivacySecurityVisible,
-            enter = slideInHorizontally(
-                initialOffsetX = { it },
-                animationSpec = motionScheme.defaultSpatialSpec()
-            ),
+            enter = EnterTransition.None,
             exit = slideOutHorizontally(
                 targetOffsetX = { it },
                 animationSpec = motionScheme.defaultSpatialSpec()
             ),
             modifier = Modifier.fillMaxSize()
         ) {
-            PrivacySecurityScreen(
-                viewModel = viewModel,
-                onBackClick = { isPrivacySecurityVisible = false }
-            )
+            key(privacySessionToken) {
+                PrivacySecurityScreen(
+                    viewModel = viewModel,
+                    sessionKey = privacySessionToken,
+                    enabled = isPrivacySecurityVisible,
+                    onBackClick = {
+                        isPrivacySecurityVisible = false
+                        rootSessionToken++
+                    }
+                )
+            }
         }
 
         AnimatedVisibility(
             visible = isAboutVisible,
-            enter = slideInHorizontally(
-                initialOffsetX = { it },
-                animationSpec = motionScheme.defaultSpatialSpec()
-            ),
+            enter = EnterTransition.None,
             exit = slideOutHorizontally(
                 targetOffsetX = { it },
                 animationSpec = motionScheme.defaultSpatialSpec()
             ),
             modifier = Modifier.fillMaxSize()
         ) {
-            AboutScreen(
-                onBackClick = { isAboutVisible = false }
-            )
+            key(aboutSessionToken) {
+                AboutScreen(
+                    sessionKey = aboutSessionToken,
+                    enabled = isAboutVisible,
+                    onBackClick = {
+                        isAboutVisible = false
+                        rootSessionToken++
+                    }
+                )
+            }
         }
 
         AppIconSelectionBottomSheet(
@@ -322,80 +369,3 @@ fun SettingsScreen(
         )
     }
 }
-
-@Composable
-private fun SettingsSection(
-    title: String,
-    content: @Composable () -> Unit
-) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(
-            text = title,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            fontSize = 16.sp,
-            fontWeight = FontWeight.Bold,
-            modifier = Modifier.padding(start = 4.dp)
-        )
-
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(20.dp))
-                .background(MaterialTheme.colorScheme.surfaceContainer)
-        ) {
-            content()
-        }
-    }
-}
-
-@Composable
-private fun SettingsNavigationItem(
-    icon: ImageVector,
-    title: String,
-    subtitle: String?,
-    onClick: () -> Unit
-) {
-    ListItem(
-        headlineContent = {
-            Text(
-                text = title,
-                color = MaterialTheme.colorScheme.onSurface,
-                fontSize = 17.sp,
-                fontWeight = FontWeight.Bold
-            )
-        },
-        supportingContent = if (!subtitle.isNullOrEmpty()) {
-            {
-                Text(
-                    text = subtitle,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    fontSize = 13.sp
-                )
-            }
-        } else null,
-        leadingContent = {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(26.dp)
-            )
-        },
-        trailingContent = {
-            Icon(
-                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(24.dp)
-            )
-        },
-        colors = ListItemDefaults.colors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainer
-        ),
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-    )
-}
-
-

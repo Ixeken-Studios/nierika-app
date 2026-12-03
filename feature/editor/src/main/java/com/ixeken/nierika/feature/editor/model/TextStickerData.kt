@@ -14,7 +14,7 @@ enum class TextBackgroundStyle {
 }
 
 /**
- * Representa una capa de texto flotante interactiva sobre una fotografía o video.
+ * Representa una capa de texto flotante interactiva sobre una fotografÃ­a o video.
  */
 data class TextStickerData(
     val id: String = UUID.randomUUID().toString(),

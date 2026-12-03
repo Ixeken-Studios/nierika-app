@@ -1,8 +1,6 @@
 package com.ixeken.nierika.core.designsystem.component
 
 import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.Spring
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -16,13 +14,16 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderColors
 import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.SliderState
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -33,16 +34,20 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.annotation.DrawableRes
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
+
+import com.ixeken.nierika.core.designsystem.theme.nierikaMotionScheme
 
 /**
  * Componente SliderWithTrackIcons según la especificación Material 3 Expressive (M3 Compose).
  * Proporciona un deslizador con iconos en los extremos del carril (startIcon y endIcon).
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SliderWithTrackIcons(
     value: Float,
@@ -52,8 +57,8 @@ fun SliderWithTrackIcons(
     valueRange: ClosedFloatingPointRange<Float> = 0f..1f,
     steps: Int = 0,
     onValueChangeFinished: (() -> Unit)? = null,
-    startIcon: ImageVector? = null,
-    endIcon: ImageVector? = null,
+    @DrawableRes startIcon: Int? = null,
+    @DrawableRes endIcon: Int? = null,
     startIconContentDescription: String? = null,
     endIconContentDescription: String? = null,
     colors: SliderColors = SliderDefaults.colors(
@@ -62,6 +67,21 @@ fun SliderWithTrackIcons(
         inactiveTrackColor = MaterialTheme.colorScheme.surfaceContainerHighest
     )
 ) {
+    val sliderState = remember(steps, valueRange) {
+        SliderState(
+            value = value,
+            steps = steps,
+            trackRange = valueRange
+        )
+    }
+
+    // Sincroniza cambios externos de valor sin interferir mientras el usuario arrastra el tirador.
+    LaunchedEffect(value) {
+        if (!sliderState.isDragging && sliderState.value != value) {
+            sliderState.value = value
+        }
+    }
+
     Row(
         modifier = modifier,
         verticalAlignment = Alignment.CenterVertically,
@@ -69,7 +89,7 @@ fun SliderWithTrackIcons(
     ) {
         if (startIcon != null) {
             Icon(
-                imageVector = startIcon,
+                painter = painterResource(startIcon),
                 contentDescription = startIconContentDescription,
                 tint = if (enabled) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f),
                 modifier = Modifier.size(20.dp)
@@ -77,11 +97,9 @@ fun SliderWithTrackIcons(
         }
 
         Slider(
-            value = value,
+            state = sliderState,
             onValueChange = onValueChange,
             enabled = enabled,
-            valueRange = valueRange,
-            steps = steps,
             onValueChangeFinished = onValueChangeFinished,
             colors = colors,
             modifier = Modifier.weight(1f)
@@ -89,7 +107,7 @@ fun SliderWithTrackIcons(
 
         if (endIcon != null) {
             Icon(
-                imageVector = endIcon,
+                painter = painterResource(endIcon),
                 contentDescription = endIconContentDescription,
                 tint = if (enabled) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f),
                 modifier = Modifier.size(20.dp)
@@ -113,8 +131,8 @@ fun CenteredSlider(
     valueRange: ClosedFloatingPointRange<Float> = -100f..100f,
     originValue: Float = 0f,
     onValueChangeFinished: (() -> Unit)? = null,
-    startIcon: ImageVector? = null,
-    endIcon: ImageVector? = null,
+    @DrawableRes startIcon: Int? = null,
+    @DrawableRes endIcon: Int? = null,
     startIconContentDescription: String? = null,
     endIconContentDescription: String? = null,
     activeTrackColor: Color = MaterialTheme.colorScheme.primary,
@@ -132,7 +150,7 @@ fun CenteredSlider(
     ) {
         if (startIcon != null) {
             Icon(
-                imageVector = startIcon,
+                painter = painterResource(startIcon),
                 contentDescription = startIconContentDescription,
                 tint = if (enabled) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f),
                 modifier = Modifier.size(20.dp)
@@ -230,12 +248,10 @@ fun CenteredSlider(
             }
 
             // 4. Thumb flotante interactivo con Morphing elástico
+            val motionScheme = MaterialTheme.nierikaMotionScheme
             val thumbDiameter by animateDpAsState(
                 targetValue = if (isDragging) 22.dp else 18.dp,
-                animationSpec = spring(
-                    stiffness = Spring.StiffnessMediumLow,
-                    dampingRatio = Spring.DampingRatioLowBouncy
-                ),
+                animationSpec = motionScheme.fastSpatialSpec(),
                 label = "thumbDiameter"
             )
 
@@ -254,7 +270,7 @@ fun CenteredSlider(
 
         if (endIcon != null) {
             Icon(
-                imageVector = endIcon,
+                painter = painterResource(endIcon),
                 contentDescription = endIconContentDescription,
                 tint = if (enabled) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f),
                 modifier = Modifier.size(20.dp)

@@ -8,18 +8,21 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ixeken.nierika.core.designsystem.theme.ColorSchemeStyle
+import com.ixeken.nierika.core.designsystem.theme.MotionStyle
 import com.ixeken.nierika.core.designsystem.theme.NierikaTheme
+import com.ixeken.nierika.core.designsystem.theme.PaletteStyle
 import com.ixeken.nierika.core.designsystem.theme.getAppFontFamilyByName
+import com.ixeken.nierika.core.designsystem.theme.resolveDarkTheme
 import com.ixeken.nierika.core.domain.repository.UserPreferencesRepository
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 
 /**
- * Actividad autónoma e inmersiva para la suite de edición multimedia.
+ * Actividad autÃ³noma e inmersiva para la suite de ediciÃ³n multimedia.
  * Proporciona aislamiento completo de ventana, ciclo de vida y estado frente al visor principal.
  */
 @AndroidEntryPoint
@@ -42,19 +45,23 @@ class EditorActivity : ComponentActivity() {
         val isVideo = intent.getBooleanExtra(EXTRA_IS_VIDEO, mimeType.startsWith("video/"))
 
         setContent {
-            val userPreferences by userPreferencesRepository.userPreferences.collectAsState(
-                initial = com.ixeken.nierika.core.domain.repository.UserPreferences()
+            val userPreferences by userPreferencesRepository.userPreferences.collectAsStateWithLifecycle(
+                initialValue = com.ixeken.nierika.core.domain.repository.UserPreferences()
             )
             val fontFamily = remember(userPreferences.selectedFontFamily) {
                 getAppFontFamilyByName(userPreferences.selectedFontFamily)
             }
 
             NierikaTheme(
-                darkTheme = userPreferences.isDarkTheme,
+                darkTheme = resolveDarkTheme(userPreferences.themeMode.toExplicitDarkThemeOrNull()),
                 dynamicColor = userPreferences.useDynamicColor,
                 themeStyle = ColorSchemeStyle.fromId(userPreferences.selectedThemeId),
+                paletteStyle = PaletteStyle.fromId(userPreferences.paletteStyle),
+                pureBlack = userPreferences.isPureBlack,
                 fontFamily = fontFamily,
-                fontScaleMultiplier = userPreferences.fontScaleMultiplier
+                fontScaleMultiplier = userPreferences.fontScaleMultiplier,
+                blurIntensity = userPreferences.blurIntensity,
+                motionStyle = MotionStyle.fromId(userPreferences.motionStyle)
             ) {
                 EditorScreen(
                     mediaUri = rawUri,

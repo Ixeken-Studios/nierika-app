@@ -27,25 +27,12 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Apps
-import androidx.compose.material.icons.filled.ArrowDownward
-import androidx.compose.material.icons.filled.ArrowUpward
-import androidx.compose.material.icons.filled.AutoAwesomeMosaic
-import androidx.compose.material.icons.filled.CalendarViewMonth
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.GridView
-import androidx.compose.material.icons.filled.Menu
-import androidx.compose.material.icons.filled.PhotoCamera
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.Smartphone
-import androidx.compose.material.icons.filled.VideoLibrary
+import com.ixeken.nierika.core.designsystem.icon.NierikaIcons
 import com.ixeken.nierika.core.designsystem.theme.nierikaMotionScheme
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import com.ixeken.nierika.core.designsystem.component.IconButtonWithAnimatedShape
+import com.ixeken.nierika.core.designsystem.component.NierikaBackButton
 import com.ixeken.nierika.core.designsystem.component.SwitchWithThumbIcon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -58,13 +45,16 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import androidx.compose.ui.unit.sp
 import com.ixeken.nierika.core.designsystem.R
 import com.ixeken.nierika.core.designsystem.component.NierikaConnectedButtonGroup
 import com.ixeken.nierika.core.designsystem.component.NierikaConnectedFlowButtonGroup
+import com.ixeken.nierika.core.domain.model.DateGroupPeriod
 import com.ixeken.nierika.core.domain.model.LayoutMode
 import com.ixeken.nierika.core.domain.model.QuickFilter
 import com.ixeken.nierika.core.domain.model.SortOrder
+import com.ixeken.nierika.feature.collections.components.MediaGridDisplayOptionsSection
 
 /**
  * Panel lateral modal (Side Sheet) de opciones de la galería.
@@ -77,6 +67,8 @@ fun LibraryOptionsSideSheet(
     onDismiss: () -> Unit,
     selectedLayoutMode: LayoutMode,
     onLayoutModeChange: (LayoutMode) -> Unit,
+    selectedGroupPeriod: DateGroupPeriod,
+    onGroupPeriodChange: (DateGroupPeriod) -> Unit,
     showDatesInGrid: Boolean,
     onShowDatesInGridChange: (Boolean) -> Unit,
     selectedSortOrder: SortOrder,
@@ -95,7 +87,7 @@ fun LibraryOptionsSideSheet(
         visible = isVisible,
         enter = fadeIn(animationSpec = motionScheme.defaultEffectsSpec()),
         exit = fadeOut(animationSpec = motionScheme.defaultEffectsSpec()),
-        modifier = modifier.fillMaxSize()
+        modifier = modifier.fillMaxSize().zIndex(120f)
     ) {
         Box(
             modifier = Modifier
@@ -120,7 +112,7 @@ fun LibraryOptionsSideSheet(
             targetOffsetX = { it },
             animationSpec = motionScheme.defaultSpatialSpec()
         ),
-        modifier = modifier.fillMaxSize()
+        modifier = modifier.fillMaxSize().zIndex(121f)
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
 
@@ -135,20 +127,12 @@ fun LibraryOptionsSideSheet(
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.Start,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 12.dp, vertical = 12.dp)
                 ) {
-                    IconButtonWithAnimatedShape(
-                        onClick = onDismiss
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(R.string.action_back),
-                            tint = MaterialTheme.colorScheme.onSurface
-                        )
-                    }
+                    NierikaBackButton(onClick = onDismiss)
                     Text(
                         text = stringResource(R.string.options_title),
                         color = MaterialTheme.colorScheme.onSurface,
@@ -189,8 +173,8 @@ fun LibraryOptionsSideSheet(
                     },
                     iconProvider = { sort ->
                         when (sort) {
-                            SortOrder.DESCENDING -> Icons.Filled.ArrowDownward
-                            SortOrder.ASCENDING -> Icons.Filled.ArrowUpward
+                            SortOrder.DESCENDING -> NierikaIcons.ArrowDownward
+                            SortOrder.ASCENDING -> NierikaIcons.ArrowUpward
                         }
                     }
                 )
@@ -228,89 +212,27 @@ fun LibraryOptionsSideSheet(
                     },
                     iconProvider = { filter ->
                         when (filter) {
-                            QuickFilter.ALL -> Icons.Filled.Apps
-                            QuickFilter.FAVORITES -> Icons.Filled.Favorite
-                            QuickFilter.VIDEOS -> Icons.Filled.VideoLibrary
-                            QuickFilter.CAMERA -> Icons.Filled.PhotoCamera
-                            QuickFilter.SCREENSHOTS -> Icons.Filled.Smartphone
+                            QuickFilter.ALL -> NierikaIcons.Apps
+                            QuickFilter.FAVORITES -> NierikaIcons.Favorite
+                            QuickFilter.VIDEOS -> NierikaIcons.VideoLibrary
+                            QuickFilter.CAMERA -> NierikaIcons.PhotoCamera
+                            QuickFilter.SCREENSHOTS -> NierikaIcons.Smartphone
                             QuickFilter.TRASH,
-                            QuickFilter.NOT_IN_ALBUM -> Icons.Filled.Apps
+                            QuickFilter.NOT_IN_ALBUM -> NierikaIcons.FolderOff
                         }
                     }
                 )
 
                 Spacer(modifier = Modifier.height(24.dp))
 
-                Text(
-                    text = stringResource(R.string.options_layout),
-                    color = MaterialTheme.colorScheme.onSurface,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
+                MediaGridDisplayOptionsSection(
+                    selectedLayoutMode = selectedLayoutMode,
+                    onLayoutModeChange = onLayoutModeChange,
+                    selectedGroupPeriod = selectedGroupPeriod,
+                    onGroupPeriodChange = onGroupPeriodChange,
+                    showDatesInGrid = showDatesInGrid,
+                    onShowDatesInGridChange = onShowDatesInGridChange
                 )
-                Spacer(modifier = Modifier.height(12.dp))
-
-                val dayLabel = stringResource(R.string.layout_day)
-                val monthLabel = stringResource(R.string.layout_month)
-                val comfortableLabel = stringResource(R.string.layout_comfortable)
-
-                NierikaConnectedButtonGroup(
-                    items = listOf(LayoutMode.DAY, LayoutMode.MONTH, LayoutMode.COMFORTABLE),
-                    selectedItem = selectedLayoutMode,
-                    onItemSelected = onLayoutModeChange,
-                    isLarge = true,
-                    labelProvider = { layout ->
-                        when (layout) {
-                            LayoutMode.DAY -> dayLabel
-                            LayoutMode.MONTH -> monthLabel
-                            LayoutMode.COMFORTABLE -> comfortableLabel
-                        }
-                    },
-                    iconProvider = { layout ->
-                        when (layout) {
-                            LayoutMode.DAY -> Icons.Filled.GridView
-                            LayoutMode.MONTH -> Icons.Filled.CalendarViewMonth
-                            LayoutMode.COMFORTABLE -> Icons.Filled.AutoAwesomeMosaic
-                        }
-                    }
-                )
-
-                Spacer(modifier = Modifier.height(24.dp))
-
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(16.dp))
-                        .clickable { onShowDatesInGridChange(!showDatesInGrid) }
-                        .padding(vertical = 8.dp, horizontal = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .weight(1f)
-                            .padding(end = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(16.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.Menu,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.size(24.dp)
-                        )
-                        Text(
-                            text = stringResource(R.string.options_show_dates),
-                            color = MaterialTheme.colorScheme.onSurface,
-                            fontSize = 16.sp,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
-
-                    SwitchWithThumbIcon(
-                        checked = showDatesInGrid,
-                        onCheckedChange = onShowDatesInGridChange
-                    )
-                }
             }
         }
     }

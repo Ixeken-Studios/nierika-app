@@ -2,12 +2,13 @@ package com.ixeken.nierika.feature.collections
 
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
+import com.ixeken.nierika.core.designsystem.icon.NierikaIcons
+import com.ixeken.nierika.core.designsystem.util.predictiveBackSlide
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.DrawableRes
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInHorizontally
@@ -33,17 +34,12 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.DeleteForever
-import androidx.compose.material.icons.filled.FolderZip
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.LockOpen
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.Password
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.clearText
+import androidx.compose.ui.res.painterResource
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -54,13 +50,12 @@ import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import com.ixeken.nierika.core.designsystem.component.NierikaSecurePinField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -69,28 +64,34 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ixeken.nierika.core.designsystem.R
 import com.ixeken.nierika.core.designsystem.component.FilledTonalButtonWithAnimatedShape
 import com.ixeken.nierika.core.designsystem.component.IconButtonWithAnimatedShape
+import com.ixeken.nierika.core.designsystem.component.NierikaBackButton
 import com.ixeken.nierika.core.designsystem.component.NierikaPhotoGridItem
-import com.ixeken.nierika.core.designsystem.component.NierikaSelectionTopBar
+import com.ixeken.nierika.core.designsystem.component.NierikaSelectionTopBarSwitcher
 import com.ixeken.nierika.core.designsystem.theme.nierikaMotionScheme
+import com.ixeken.nierika.core.designsystem.util.ProvideMediaTransitionTracker
+import com.ixeken.nierika.core.designsystem.util.SyncLazyGridWithTransitionTracker
 import com.ixeken.nierika.core.designsystem.util.getGridItemShape
+import com.ixeken.nierika.core.designsystem.util.photoGridDragSelect
+import com.ixeken.nierika.core.designsystem.util.rememberMediaCellMorphProgress
+import com.ixeken.nierika.core.designsystem.util.rememberMediaViewerTransition
+import com.ixeken.nierika.core.designsystem.util.syncSelectionStateList
 import com.ixeken.nierika.core.domain.model.MediaItem
 import com.ixeken.nierika.core.domain.model.VaultMediaItem
 import com.ixeken.nierika.feature.viewer.MediaDetailScreen
@@ -106,11 +107,12 @@ fun HiddenVaultScreen(
     onBackClick: () -> Unit,
     onRefreshSilent: () -> Unit = {},
     modifier: Modifier = Modifier,
+    enabled: Boolean = true,
     viewModel: HiddenVaultViewModel = hiltViewModel()
 ) {
-    val vaultItems by viewModel.vaultMedia.collectAsState()
-    val uiState by viewModel.uiState.collectAsState()
-    val exportState by viewModel.vaultExportState.collectAsState()
+    val vaultItems by viewModel.vaultMedia.collectAsStateWithLifecycle()
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val exportState by viewModel.vaultExportState.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
     val motionScheme = MaterialTheme.nierikaMotionScheme
@@ -155,10 +157,16 @@ fun HiddenVaultScreen(
     var activeViewerMediaIndex by remember { mutableStateOf<Int?>(null) }
     var activeViewerMediaId by remember { mutableStateOf<Long?>(null) }
     var isViewerVisible by remember { mutableStateOf(false) }
+    var displayedViewerMediaIndex by remember { mutableStateOf<Int?>(null) }
+    var displayedViewerMediaId by remember { mutableStateOf<Long?>(null) }
+    if (isViewerVisible) {
+        displayedViewerMediaIndex = activeViewerMediaIndex
+        displayedViewerMediaId = activeViewerMediaId
+    }
 
     // Diálogo de cambio de PIN
-    var newPinInput by remember { mutableStateOf("") }
-    var confirmPinInput by remember { mutableStateOf("") }
+    val newPinState = remember { TextFieldState() }
+    val confirmPinState = remember { TextFieldState() }
     var pinErrorMessage by remember { mutableStateOf<String?>(null) }
 
     val handleBack: () -> Unit = {
@@ -166,7 +174,12 @@ fun HiddenVaultScreen(
         onBackClick()
     }
 
-    BackHandler(onBack = {
+    val isAnySubStateActive = isViewerVisible ||
+            uiState.isHidePhotosPickerVisible ||
+            uiState.isExportConsentDialogVisible ||
+            isSelectionModeActive
+
+    BackHandler(enabled = isAnySubStateActive, onBack = {
         when {
             isViewerVisible -> isViewerVisible = false
             uiState.isHidePhotosPickerVisible -> viewModel.showHidePhotosPicker(false)
@@ -175,14 +188,6 @@ fun HiddenVaultScreen(
             else -> handleBack()
         }
     })
-
-    val topBarScrimBrush = Brush.verticalGradient(
-        colors = listOf(
-            MaterialTheme.colorScheme.background.copy(alpha = 0.95f),
-            MaterialTheme.colorScheme.background.copy(alpha = 0.65f),
-            Color.Transparent
-        )
-    )
 
     // Mapeo a MediaItem para el visor
     val mappedMediaItems = remember(vaultItems) {
@@ -202,22 +207,41 @@ fun HiddenVaultScreen(
         }
     }
 
-    Box(
-        modifier = modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
-    ) {
-        Column(modifier = Modifier.fillMaxSize()) {
-            // Top Bar
-            Box(
+    ProvideMediaTransitionTracker {
+        Box(
+            modifier = modifier
+                .fillMaxSize()
+                .predictiveBackSlide(
+                    enabled = enabled && !isAnySubStateActive,
+                    onBack = handleBack
+                )
+                .background(MaterialTheme.colorScheme.background)
+                .pointerInput(Unit) {}
+        ) {
+            Column(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .background(topBarScrimBrush)
+                    .fillMaxSize()
                     .statusBarsPadding()
-                    .padding(horizontal = 16.dp, vertical = 10.dp)
+            ) {
+            // Top Bar sincronizado con el modo de selección múltiple
+            NierikaSelectionTopBarSwitcher(
+                isSelectionModeActive = isSelectionModeActive,
+                selectedCount = selectedVaultIds.size,
+                isAllSelected = selectedVaultIds.size == vaultItems.size && vaultItems.isNotEmpty(),
+                onClearSelection = { selectedVaultIds.clear() },
+                onToggleSelectAll = {
+                    if (selectedVaultIds.size == vaultItems.size) {
+                        selectedVaultIds.clear()
+                    } else {
+                        selectedVaultIds.clear()
+                        selectedVaultIds.addAll(vaultItems.map { it.id })
+                    }
+                }
             ) {
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
@@ -226,16 +250,7 @@ fun HiddenVaultScreen(
                         horizontalArrangement = Arrangement.spacedBy(14.dp),
                         modifier = Modifier.weight(1f)
                     ) {
-                        IconButtonWithAnimatedShape(
-                            onClick = handleBack,
-                            buttonSize = 44.dp
-                        ) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                contentDescription = stringResource(R.string.action_back),
-                                tint = MaterialTheme.colorScheme.onBackground
-                            )
-                        }
+                        NierikaBackButton(onClick = handleBack)
 
                         Column {
                             Row(
@@ -243,7 +258,7 @@ fun HiddenVaultScreen(
                                 horizontalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
                                 Icon(
-                                    imageVector = Icons.Filled.Lock,
+                                    painter = painterResource(NierikaIcons.Lock),
                                     contentDescription = null,
                                     tint = MaterialTheme.colorScheme.primary,
                                     modifier = Modifier.size(20.dp)
@@ -269,7 +284,7 @@ fun HiddenVaultScreen(
                     Box {
                         IconButton(onClick = { isOptionsMenuVisible = true }) {
                             Icon(
-                                imageVector = Icons.Filled.MoreVert,
+                                painter = painterResource(NierikaIcons.MoreVert),
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.onBackground
                             )
@@ -283,7 +298,7 @@ fun HiddenVaultScreen(
                                 text = { Text(text = stringResource(R.string.vault_action_export_zip)) },
                                 leadingIcon = {
                                     Icon(
-                                        imageVector = Icons.Filled.FolderZip,
+                                        painter = painterResource(NierikaIcons.FolderZip),
                                         contentDescription = null
                                     )
                                 },
@@ -301,14 +316,14 @@ fun HiddenVaultScreen(
                                 text = { Text(text = stringResource(R.string.vault_setup_title)) },
                                 leadingIcon = {
                                     Icon(
-                                        imageVector = Icons.Filled.Password,
+                                        painter = painterResource(NierikaIcons.Password),
                                         contentDescription = null
                                     )
                                 },
                                 onClick = {
                                     isOptionsMenuVisible = false
-                                    newPinInput = ""
-                                    confirmPinInput = ""
+                                    newPinState.clearText()
+                                    confirmPinState.clearText()
                                     pinErrorMessage = null
                                     viewModel.showChangePinDialog(true)
                                 }
@@ -339,7 +354,7 @@ fun HiddenVaultScreen(
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
-                                imageVector = Icons.Filled.Lock,
+                                painter = painterResource(NierikaIcons.Lock),
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier.size(44.dp)
@@ -369,7 +384,7 @@ fun HiddenVaultScreen(
                             colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
                         ) {
                             Icon(
-                                imageVector = Icons.Filled.Add,
+                                painter = painterResource(NierikaIcons.Add),
                                 contentDescription = null,
                                 modifier = Modifier.size(18.dp)
                             )
@@ -380,9 +395,24 @@ fun HiddenVaultScreen(
                 }
             } else {
                 // Retícula de Fotos
+                val gridState = rememberLazyGridState()
+                val orderedVaultIds = remember(vaultItems) { vaultItems.map { it.id } }
+                SyncLazyGridWithTransitionTracker(gridState = gridState) { activeKey ->
+                    vaultItems.indexOfFirst { it.uri.toString() == activeKey }
+                }
                 LazyVerticalGrid(
+                    state = gridState,
                     columns = GridCells.Fixed(3),
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .photoGridDragSelect(
+                            gridState = gridState,
+                            orderedIds = orderedVaultIds,
+                            selectedIds = selectedVaultIds,
+                            isSelectionModeActive = isSelectionModeActive,
+                            onSelectionChange = { updated -> syncSelectionStateList(selectedVaultIds, updated) },
+                            startContentPadding = 4.dp
+                        ),
                     contentPadding = PaddingValues(
                         start = 4.dp,
                         end = 4.dp,
@@ -394,7 +424,8 @@ fun HiddenVaultScreen(
                 ) {
                     itemsIndexed(
                         items = vaultItems,
-                        key = { _, item -> item.id }
+                        key = { _, item -> item.id },
+                        contentType = { _, _ -> "photo_item" }
                     ) { index, item ->
                         val isSelected = item.id in selectedVaultIds
                         val selectionIndex = if (isSelected) selectedVaultIds.indexOf(item.id) + 1 else 0
@@ -446,8 +477,8 @@ fun HiddenVaultScreen(
         // Floating Action Button para Ocultar Fotos
         AnimatedVisibility(
             visible = !isSelectionModeActive && !uiState.isHidePhotosPickerVisible,
-            enter = scaleIn(animationSpec = motionScheme.fastSpatialSpec()) + fadeIn(),
-            exit = scaleOut(animationSpec = motionScheme.fastSpatialSpec()) + fadeOut(),
+            enter = scaleIn(animationSpec = motionScheme.fastSpatialSpec()),
+            exit = scaleOut(animationSpec = motionScheme.fastSpatialSpec()),
             modifier = Modifier
                 .align(Alignment.BottomEnd)
                 .navigationBarsPadding()
@@ -460,46 +491,9 @@ fun HiddenVaultScreen(
                 shape = RoundedCornerShape(20.dp)
             ) {
                 Icon(
-                    imageVector = Icons.Filled.Add,
+                    painter = painterResource(NierikaIcons.Add),
                     contentDescription = stringResource(R.string.vault_action_hide_photos),
                     modifier = Modifier.size(26.dp)
-                )
-            }
-        }
-
-        // Barra Superior de Selección Múltiple
-        AnimatedVisibility(
-            visible = isSelectionModeActive,
-            enter = fadeIn() + slideInVertically(
-                initialOffsetY = { -it },
-                animationSpec = motionScheme.defaultSpatialSpec()
-            ),
-            exit = fadeOut() + slideOutVertically(
-                targetOffsetY = { -it },
-                animationSpec = motionScheme.defaultSpatialSpec()
-            ),
-            modifier = Modifier
-                .align(Alignment.TopCenter)
-                .zIndex(30f)
-        ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(topBarScrimBrush)
-                    .statusBarsPadding()
-            ) {
-                NierikaSelectionTopBar(
-                    selectedCount = selectedVaultIds.size,
-                    isAllSelected = selectedVaultIds.size == vaultItems.size && vaultItems.isNotEmpty(),
-                    onClearSelection = { selectedVaultIds.clear() },
-                    onToggleSelectAll = {
-                        if (selectedVaultIds.size == vaultItems.size) {
-                            selectedVaultIds.clear()
-                        } else {
-                            selectedVaultIds.clear()
-                            selectedVaultIds.addAll(vaultItems.map { it.id })
-                        }
-                    }
                 )
             }
         }
@@ -510,11 +504,11 @@ fun HiddenVaultScreen(
             enter = slideInVertically(
                 initialOffsetY = { it * 2 },
                 animationSpec = motionScheme.defaultSpatialSpec()
-            ) + fadeIn(),
+            ),
             exit = slideOutVertically(
                 targetOffsetY = { it * 2 },
                 animationSpec = motionScheme.defaultSpatialSpec()
-            ) + fadeOut(),
+            ),
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .zIndex(30f)
@@ -538,7 +532,7 @@ fun HiddenVaultScreen(
                     val selectedItems = vaultItems.filter { it.id in selectedVaultIds }
 
                     VaultSelectionActionItem(
-                        icon = Icons.Filled.LockOpen,
+                        icon = NierikaIcons.LockOpen,
                         label = stringResource(R.string.vault_action_restore),
                         onClick = {
                             viewModel.restoreItems(selectedItems) {
@@ -551,7 +545,7 @@ fun HiddenVaultScreen(
                     )
 
                     VaultSelectionActionItem(
-                        icon = Icons.Filled.DeleteForever,
+                        icon = NierikaIcons.DeleteForever,
                         label = stringResource(R.string.vault_action_delete_permanent),
                         tint = MaterialTheme.colorScheme.error,
                         onClick = {
@@ -641,45 +635,36 @@ fun HiddenVaultScreen(
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
 
-                        OutlinedTextField(
-                            value = newPinInput,
-                            onValueChange = { newPinInput = it },
-                            label = { Text(text = stringResource(R.string.vault_pin_hint)) },
-                            visualTransformation = PasswordVisualTransformation(),
-                            singleLine = true,
-                            modifier = Modifier.fillMaxWidth()
+                        NierikaSecurePinField(
+                            state = newPinState,
+                            label = stringResource(R.string.vault_pin_hint),
+                            isError = pinErrorMessage != null,
+                            imeAction = androidx.compose.ui.text.input.ImeAction.Next
                         )
 
-                        OutlinedTextField(
-                            value = confirmPinInput,
-                            onValueChange = { confirmPinInput = it },
-                            label = { Text(text = stringResource(R.string.vault_pin_confirm_hint)) },
-                            visualTransformation = PasswordVisualTransformation(),
-                            singleLine = true,
-                            modifier = Modifier.fillMaxWidth()
+                        NierikaSecurePinField(
+                            state = confirmPinState,
+                            label = stringResource(R.string.vault_pin_confirm_hint),
+                            isError = pinErrorMessage != null,
+                            errorMessage = pinErrorMessage,
+                            imeAction = androidx.compose.ui.text.input.ImeAction.Done
                         )
-
-                        if (pinErrorMessage != null) {
-                            Text(
-                                text = pinErrorMessage ?: "",
-                                color = MaterialTheme.colorScheme.error,
-                                fontSize = 12.sp
-                            )
-                        }
                     }
                 },
                 confirmButton = {
                     Button(
                         onClick = {
+                            val newPin = newPinState.text.toString().trim()
+                            val confirmPin = confirmPinState.text.toString().trim()
                             when {
-                                newPinInput.trim().length < 4 -> {
+                                newPin.length < 4 -> {
                                     pinErrorMessage = context.getString(R.string.vault_pin_invalid)
                                 }
-                                newPinInput.trim() != confirmPinInput.trim() -> {
+                                newPin != confirmPin -> {
                                     pinErrorMessage = context.getString(R.string.vault_pin_mismatch)
                                 }
                                 else -> {
-                                    viewModel.updateVaultPin(newPinInput.trim())
+                                    viewModel.updateVaultPin(newPin)
                                     Toast.makeText(context, context.getString(R.string.vault_restored_toast), Toast.LENGTH_SHORT).show()
                                 }
                             }
@@ -739,31 +724,38 @@ fun HiddenVaultScreen(
             }
         }
 
+        val resolvedIndex = remember(mappedMediaItems, displayedViewerMediaId, displayedViewerMediaIndex) {
+            if (displayedViewerMediaId != null) {
+                val found = mappedMediaItems.indexOfFirst { it.id == displayedViewerMediaId }
+                if (found != -1) found else (displayedViewerMediaIndex ?: 0)
+            } else {
+                (displayedViewerMediaIndex ?: 0)
+            }.coerceIn(0, mappedMediaItems.lastIndex.coerceAtLeast(0))
+        }
+        val isVaultViewerVisible = isViewerVisible && mappedMediaItems.isNotEmpty()
+        val activeViewerKey = mappedMediaItems.getOrNull(resolvedIndex)?.uri
+        val (viewerEnter, viewerExit) = rememberMediaViewerTransition(
+            isVisible = isVaultViewerVisible,
+            activeMediaKey = activeViewerKey,
+            activeMediaIndex = resolvedIndex,
+            columnsCount = 3
+        )
+
         // Visor a Pantalla Completa
         AnimatedVisibility(
-            visible = isViewerVisible && mappedMediaItems.isNotEmpty(),
-            enter = slideInHorizontally(
-                initialOffsetX = { it },
-                animationSpec = motionScheme.defaultSpatialSpec()
-            ),
-            exit = slideOutHorizontally(
-                targetOffsetX = { it },
-                animationSpec = motionScheme.defaultSpatialSpec()
-            ),
+            visible = isVaultViewerVisible,
+            enter = viewerEnter,
+            exit = viewerExit,
             modifier = Modifier.fillMaxSize().zIndex(100f)
         ) {
-            val resolvedIndex = remember(mappedMediaItems, activeViewerMediaId, activeViewerMediaIndex) {
-                if (activeViewerMediaId != null) {
-                    val found = mappedMediaItems.indexOfFirst { it.id == activeViewerMediaId }
-                    if (found != -1) found else (activeViewerMediaIndex ?: 0)
-                } else {
-                    (activeViewerMediaIndex ?: 0)
-                }.coerceIn(0, mappedMediaItems.lastIndex.coerceAtLeast(0))
-            }
+            val morphProgress = rememberMediaCellMorphProgress()
             MediaDetailScreen(
                 items = mappedMediaItems,
                 initialIndex = resolvedIndex,
                 isInVault = true,
+                isTransitionRunning = transition.isRunning,
+                isPlaybackPaused = !isVaultViewerVisible,
+                cellMorphProgressProvider = { morphProgress.value },
                 onRefreshSilent = onRefreshSilent,
                 onPageChange = { page, item ->
                     if (isViewerVisible) {
@@ -806,7 +798,7 @@ fun HiddenVaultScreen(
                 onDismissRequest = { viewModel.showExportConsentDialog(false) },
                 icon = {
                     Icon(
-                        imageVector = Icons.Filled.FolderZip,
+                        painter = painterResource(NierikaIcons.FolderZip),
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(28.dp)
@@ -872,11 +864,12 @@ fun HiddenVaultScreen(
             }
         )
     }
+    }
 }
 
 @Composable
 private fun VaultSelectionActionItem(
-    icon: ImageVector,
+    @DrawableRes icon: Int,
     label: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -891,7 +884,7 @@ private fun VaultSelectionActionItem(
         verticalArrangement = Arrangement.Center
     ) {
         Icon(
-            imageVector = icon,
+            painter = painterResource(icon),
             contentDescription = label,
             tint = tint,
             modifier = Modifier.size(24.dp)

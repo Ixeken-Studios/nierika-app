@@ -4,6 +4,7 @@ import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import androidx.room.Transaction
 import com.ixeken.nierika.core.database.entity.AlbumEntity
 import com.ixeken.nierika.core.database.entity.AlbumMediaCrossRef
 import kotlinx.coroutines.flow.Flow
@@ -14,6 +15,7 @@ data class AlbumWithCount(
     val description: String,
     val coverUri: String?,
     val createdAtMillis: Long,
+    val sortOrder: Int,
     val itemCount: Int
 )
 
@@ -23,7 +25,7 @@ data class AlbumWithCount(
 @Dao
 interface AlbumDao {
     @Query("""
-        SELECT a.id, a.name, a.description, a.coverUri, a.createdAtMillis, 
+        SELECT a.id, a.name, a.description, a.coverUri, a.createdAtMillis, a.sortOrder,
                COUNT(r.mediaId) as itemCount 
         FROM albums a 
         LEFT JOIN album_media_cross_ref r ON a.id = r.albumId 
@@ -31,6 +33,22 @@ interface AlbumDao {
         ORDER BY a.createdAtMillis DESC
     """)
     fun getAllAlbumsWithCount(): Flow<List<AlbumWithCount>>
+
+    @Query("SELECT MIN(sortOrder) FROM albums")
+    suspend fun getMinSortOrder(): Int?
+
+    @Query("UPDATE albums SET sortOrder = :sortOrder WHERE id = :albumId")
+    suspend fun updateAlbumSortOrder(albumId: Long, sortOrder: Int)
+
+    /**
+     * Reasigna de forma atomica el indice manual de cada album para evitar emisiones intermedias en Room.
+     */
+    @Transaction
+    suspend fun updateAlbumsSortOrder(orderedIds: List<Long>) {
+        orderedIds.forEachIndexed { index, albumId ->
+            updateAlbumSortOrder(albumId = albumId, sortOrder = index)
+        }
+    }
 
     @Query("SELECT * FROM albums ORDER BY createdAtMillis DESC")
     fun getAllAlbums(): Flow<List<AlbumEntity>>

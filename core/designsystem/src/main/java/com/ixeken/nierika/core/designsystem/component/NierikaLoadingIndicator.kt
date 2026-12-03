@@ -6,32 +6,32 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.draw.scale
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
+import com.ixeken.nierika.core.designsystem.theme.tokens.NierikaPrimitives
 import kotlin.math.cos
 import kotlin.math.sin
 
 /**
- * Componente NierikaLoadingIndicator que implementa fielmente el diseño oficial de Material 3 Expressive.
- * Renderiza la forma de estrella de 12 lóbulos redondeados (scalloped starburst) con rotación y pulso elástico.
+ * Componente NierikaLoadingIndicator que implementa el diseno oficial de Material 3 Expressive.
+ * Renderiza la forma de estrella de 12 lobulos con rotacion y pulso elastico aislados en fase de dibujo.
  */
 @Composable
 fun NierikaLoadingIndicator(
     modifier: Modifier = Modifier,
-    size: Dp = 48.dp,
+    size: Dp = NierikaPrimitives.space48,
     color: Color = MaterialTheme.colorScheme.primary,
     lobes: Int = 12
 ) {
@@ -60,19 +60,28 @@ fun NierikaLoadingIndicator(
     Box(
         modifier = modifier
             .size(size)
-            .scale(scalePulse)
-            .rotate(rotation),
+            .graphicsLayer {
+                scaleX = scalePulse
+                scaleY = scalePulse
+                rotationZ = rotation
+            },
         contentAlignment = Alignment.Center
     ) {
-        Canvas(modifier = Modifier.size(size)) {
-            val path = Path().apply {
-                createScallopedStarPath(size = this@Canvas.size, lobes = lobes)
-            }
-            drawPath(
-                path = path,
-                color = color
-            )
-        }
+        Spacer(
+            modifier = Modifier
+                .size(size)
+                .drawWithCache {
+                    val path = Path().apply {
+                        createScallopedStarPath(size = this@drawWithCache.size, lobes = lobes)
+                    }
+                    onDrawBehind {
+                        drawPath(
+                            path = path,
+                            color = color
+                        )
+                    }
+                }
+        )
     }
 }
 

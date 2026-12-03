@@ -11,6 +11,8 @@ import androidx.lifecycle.viewModelScope
 import androidx.paging.PagingData
 import androidx.paging.cachedIn
 import com.ixeken.nierika.core.domain.model.Album
+import com.ixeken.nierika.core.domain.model.CollectionsAlbumDisplay
+import com.ixeken.nierika.core.domain.model.CollectionsAlbumSortBy
 import com.ixeken.nierika.core.domain.model.MediaItem
 import com.ixeken.nierika.core.domain.repository.AlbumRepository
 import com.ixeken.nierika.core.domain.repository.MediaRepository
@@ -26,8 +28,10 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -85,30 +89,91 @@ class CollectionsViewModel @Inject constructor(
     private val _zipPreviewInfo = MutableStateFlow<ZipPreviewInfo?>(null)
     val zipPreviewInfo: StateFlow<ZipPreviewInfo?> = _zipPreviewInfo.asStateFlow()
 
+    private var reorderPersistJob: Job? = null
+    private val _pendingManualOrder = MutableStateFlow<List<Long>?>(null)
+
     init {
-        loadAlbums()
-        observeUserPreferences()
+        observeAlbumsAndPreferences()
     }
 
-    private fun loadAlbums() {
+    private fun observeAlbumsAndPreferences() {
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true) }
-            albumRepository.getAllAlbums().collectLatest { albumList ->
-                _uiState.update { state ->
-                    state.copy(
-                        albums = albumList,
-                        isLoading = false
+            combine(
+                albumRepository.getAllAlbums(),
+                userPreferencesRepository.userPreferences,
+                _pendingManualOrder
+            ) { albumList, prefs, pendingIds ->
+                val baseDisplay = prefs.collectionsAlbumDisplay
+                if (pendingIds != null) {
+                    val byId = albumList.associateBy { it.id }
+                    val ordered = pendingIds.mapNotNull { byId[it] } +
+                        albumList.filter { it.id !in pendingIds }
+                    Triple(
+                        ordered,
+                        prefs.albumButtonsLocation,
+                        baseDisplay.copy(sortBy = CollectionsAlbumSortBy.CUSTOM)
+                    )
+                } else {
+                    Triple(
+                        baseDisplay.sort(albumList),
+                        prefs.albumButtonsLocation,
+                        baseDisplay
                     )
                 }
             }
+                .flowOn(Dispatchers.Default)
+                .collectLatest { (sortedAlbums, buttonsLocation, display) ->
+                    _uiState.update { state ->
+                        state.copy(
+                            albums = sortedAlbums,
+                            albumButtonsLocation = buttonsLocation,
+                            albumDisplay = display,
+                            isLoading = false
+                        )
+                    }
+                }
         }
     }
 
-    private fun observeUserPreferences() {
+    /**
+     * Persiste la configuracion unificada de vista y orden de albumes en DataStore.
+     */
+    fun onAlbumDisplayChange(display: CollectionsAlbumDisplay) {
+        _pendingManualOrder.value = null
         viewModelScope.launch {
-            userPreferencesRepository.userPreferences.collectLatest { prefs ->
-                _uiState.update { state ->
-                    state.copy(albumButtonsLocation = prefs.albumButtonsLocation)
+            userPreferencesRepository.setCollectionsAlbumDisplay(display)
+        }
+    }
+
+    /**
+     * Persiste el orden manual resultante de un arrastre o accion de accesibilidad.
+     * Mantiene el orden optimista en memoria hasta que Room y DataStore confirman ambas escrituras
+     * para evitar cualquier salto de un cuadro por emisiones intermedias.
+     */
+    fun onReorderAlbums(orderedAlbumIds: List<Long>) {
+        if (orderedAlbumIds.size <= 1) return
+        _pendingManualOrder.value = orderedAlbumIds
+        val targetDisplay = _uiState.value.albumDisplay.copy(sortBy = CollectionsAlbumSortBy.CUSTOM)
+        _uiState.update { state ->
+            val byId = state.albums.associateBy { it.id }
+            val reordered = orderedAlbumIds.mapNotNull { byId[it] } +
+                state.albums.filter { it.id !in orderedAlbumIds }
+            state.copy(
+                albums = reordered,
+                albumDisplay = targetDisplay
+            )
+        }
+        reorderPersistJob?.cancel()
+        reorderPersistJob = viewModelScope.launch {
+            try {
+                albumRepository.updateAlbumsOrder(orderedAlbumIds)
+                if (userPreferences.value.collectionsAlbumDisplay.sortBy != CollectionsAlbumSortBy.CUSTOM) {
+                    userPreferencesRepository.setCollectionsAlbumDisplay(targetDisplay)
+                }
+            } finally {
+                if (_pendingManualOrder.value == orderedAlbumIds) {
+                    _pendingManualOrder.value = null
                 }
             }
         }

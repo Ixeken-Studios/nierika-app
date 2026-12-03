@@ -1,7 +1,5 @@
 # ==============================================================================
 # NIERIKA - Production Minimal Git Ignore Rules
-# Strict Scope: ONLY files required to build the application are tracked.
-# Excludes: Secrets, Keystores, Agent configs, Context docs, References, Artifacts & IDEs
 # ==============================================================================
 
 # ------------------------------------------------------------------------------
@@ -50,7 +48,7 @@ credentials*.json
 
 
 # ------------------------------------------------------------------------------
-# 3. External Reference Codebases (Not part of Nierika build)
+# 3. External Reference Codebases
 # ------------------------------------------------------------------------------
 reference/
 
@@ -62,16 +60,20 @@ build/
 **/build/
 .cxx/
 .externalNativeBuild/
+.navigation/
 bin/
 gen/
 out/
+**/release/
 
-# Binaries & Bundles
+# Binaries, Bundles & Coverage
 *.apk
 *.ap_
 *.aab
 *.dex
 *.class
+*.exec
+*.ec
 
 # ProGuard / R8 mapping and seed outputs (when outside build dir)
 mapping/

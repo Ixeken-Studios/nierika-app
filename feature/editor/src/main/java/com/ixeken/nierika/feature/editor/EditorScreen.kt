@@ -1,82 +1,79 @@
 package com.ixeken.nierika.feature.editor
 
+import android.app.Activity
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.displayCutoutPadding
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.movableContentOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isCtrlPressed
+import androidx.compose.ui.input.key.isShiftPressed
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import androidx.core.view.WindowCompat
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.media3.exoplayer.ExoPlayer
 import com.ixeken.nierika.core.designsystem.R
-import com.ixeken.nierika.core.designsystem.theme.nierikaMotionScheme
-import com.ixeken.nierika.feature.editor.components.AdjustmentToolbar
-import com.ixeken.nierika.feature.editor.components.CanvasExpansionToolbar
-import com.ixeken.nierika.feature.editor.components.CropToolbar
-import com.ixeken.nierika.feature.editor.components.DrawingToolbar
-import com.ixeken.nierika.feature.editor.components.EditorBottomNavigation
-import com.ixeken.nierika.feature.editor.components.NativeCropCanvas
-import com.ixeken.nierika.feature.editor.components.NierikaCropView
-import com.ixeken.nierika.feature.editor.components.VideoEditorCanvas
-import com.ixeken.nierika.feature.editor.components.VideoSpeedToolbar
+import com.ixeken.nierika.core.designsystem.theme.tokens.tokens
+import com.ixeken.nierika.feature.editor.components.EditorAdaptiveToolState
+import com.ixeken.nierika.feature.editor.components.EditorFloatingToolbar
+import com.ixeken.nierika.feature.editor.components.EditorLayoutTier
+import com.ixeken.nierika.feature.editor.components.EditorMediaStage
+import com.ixeken.nierika.feature.editor.components.EditorOverlays
+import com.ixeken.nierika.feature.editor.components.EditorRailMode
+import com.ixeken.nierika.feature.editor.components.EditorSlimBottomStrip
+import com.ixeken.nierika.feature.editor.components.EditorSlimRightEdge
+import com.ixeken.nierika.feature.editor.components.EditorToolPanelHost
+import com.ixeken.nierika.feature.editor.components.EditorTopBar
+import com.ixeken.nierika.feature.editor.components.EditorWideInspectorPane
 import com.ixeken.nierika.feature.editor.components.VideoTimelineTrimmer
-import com.ixeken.nierika.feature.editor.components.VideoVolumeToolbar
-import com.ixeken.nierika.feature.editor.components.MarkupToolbar
-import com.ixeken.nierika.feature.editor.components.TextStickerEditorDialog
-import com.ixeken.nierika.feature.editor.model.CropAspectRatio
+import com.ixeken.nierika.feature.editor.components.formatDurationMs
+import com.ixeken.nierika.feature.editor.components.resolveEditorLayoutTier
 import com.ixeken.nierika.feature.editor.model.EditorTool
-import com.ixeken.nierika.feature.editor.model.MarkupSubTool
 import com.ixeken.nierika.feature.editor.model.TextStickerData
 
 /**
- * Pantalla principal del editor multimedia (Fotografía y Video) M3 Expressive.
- * Reutiliza la superficie inmersiva del visor para garantizar cero saltos visuales.
+ * Orquestador principal adaptativo del editor Studio Canvas M3 Expressive para fotografia y video.
+ * Soporta cuatro niveles de ventana - telefono vertical, telefono horizontal y plegables, tablet
+ * y monitor de escritorio - preservando `movableMediaStage` sin reiniciar `ExoPlayer` al rotar.
  */
 @Composable
 fun EditorScreen(
@@ -87,10 +84,25 @@ fun EditorScreen(
     viewModel: EditorViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    val motionScheme = MaterialTheme.nierikaMotionScheme
+    val filmstripThumbnails by viewModel.filmstripThumbnails.collectAsStateWithLifecycle()
+    val tokens = MaterialTheme.tokens
     val haptic = LocalHapticFeedback.current
+    val context = LocalContext.current
+    val view = LocalView.current
 
-    // Sincronización inmediata al abrir el editor y limpieza de estado al salir
+    val isLightBackground = tokens.colors.background.luminance() > 0.5f
+    DisposableEffect(view, isLightBackground) {
+        val window = (view.context as? Activity)?.window
+        val controller = window?.let { WindowCompat.getInsetsController(it, view) }
+        val previousLightStatusBars = controller?.isAppearanceLightStatusBars
+        controller?.isAppearanceLightStatusBars = isLightBackground
+        onDispose {
+            if (previousLightStatusBars != null) {
+                controller.isAppearanceLightStatusBars = previousLightStatusBars
+            }
+        }
+    }
+
     DisposableEffect(mediaUri, isVideo) {
         viewModel.setMediaUri(mediaUri, isVideo)
         onDispose {
@@ -98,18 +110,53 @@ fun EditorScreen(
         }
     }
 
+    LaunchedEffect(uiState.isVideo, uiState.mediaUri, uiState.videoDurationMs) {
+        if (uiState.isVideo && uiState.videoDurationMs > 0L) {
+            viewModel.ensureFilmstripLoaded(context, uiState.mediaUri, uiState.videoDurationMs)
+        }
+    }
+
     var showDiscardConfirmationDialog by remember { mutableStateOf(false) }
-    var cropImageViewRef by remember { mutableStateOf<com.canhub.cropper.CropImageView?>(null) }
-    var isVideoPlaying by remember { mutableStateOf(true) }
-    var currentPositionMs by remember { mutableStateOf(0L) }
-    var seekPositionMs by remember { mutableStateOf<Long?>(null) }
+    var isVideoPlaying by rememberSaveable { mutableStateOf(true) }
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner, uiState.isVideo) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (uiState.isVideo && (event == Lifecycle.Event.ON_PAUSE || event == Lifecycle.Event.ON_STOP)) {
+                isVideoPlaying = false
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+        }
+    }
+    var isTimelineScrubbing by remember { mutableStateOf(false) }
+    var wasPlayingBeforeScrub by remember { mutableStateOf(false) }
+    var currentPositionMs by rememberSaveable { mutableLongStateOf(0L) }
+    var videoPlayerRef by remember { mutableStateOf<ExoPlayer?>(null) }
     var isTextEditorDialogVisible by remember { mutableStateOf(false) }
     var editingTextSticker by remember { mutableStateOf<TextStickerData?>(null) }
-    var pendingVideoCropBounds by remember { mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
-    val coroutineScope = rememberCoroutineScope()
-    var isCroppingPhoto by remember { mutableStateOf(false) }
+    var isGifOptionsSheetVisible by remember { mutableStateOf(false) }
+    var pendingPhotoCropBounds by remember { mutableStateOf<Rect?>(null) }
+    var pendingVideoCropBounds by remember { mutableStateOf<Rect?>(null) }
+    var isComparingOriginal by remember { mutableStateOf(false) }
+    val adaptiveState = remember { EditorAdaptiveToolState() }
 
-    val handleExit = {
+    fun commitPendingCropIfNeeded() {
+        if (uiState.activeTool != EditorTool.CROP) return
+        if (uiState.isVideo) {
+            if (pendingVideoCropBounds != uiState.videoCropBounds) {
+                viewModel.setVideoCropBounds(pendingVideoCropBounds)
+            }
+        } else {
+            if (pendingPhotoCropBounds != uiState.photoCropBounds) {
+                viewModel.setPhotoCropBounds(pendingPhotoCropBounds)
+            }
+        }
+    }
+
+    val handleExit: () -> Unit = {
+        commitPendingCropIfNeeded()
         if (viewModel.hasUnsavedChanges) {
             showDiscardConfirmationDialog = true
         } else {
@@ -117,490 +164,405 @@ fun EditorScreen(
         }
     }
 
-    // Registro explícito del gesto de retroceso nativo
-    BackHandler {
-        handleExit()
+    BackHandler { handleExit() }
+
+    val handleSaveClick: () -> Unit = {
+        commitPendingCropIfNeeded()
+        if (uiState.isVideo) {
+            isVideoPlaying = false
+            viewModel.exportVideo(
+                context = context,
+                onSaveSuccess = onSaveSuccess,
+                onSaveError = { errorMsg ->
+                    Toast.makeText(
+                        context,
+                        "${context.getString(R.string.video_export_error)}: $errorMsg",
+                        Toast.LENGTH_LONG
+                    ).show()
+                }
+            )
+        } else {
+            viewModel.saveEditedImage(
+                context = context,
+                onSaveSuccess = onSaveSuccess,
+                onSaveError = { errorMsg ->
+                    Toast.makeText(
+                        context,
+                        "${context.getString(R.string.image_export_error)}: $errorMsg",
+                        Toast.LENGTH_LONG
+                    ).show()
+                }
+            )
+        }
     }
 
-    Box(
+    val handleSelectTool: (EditorTool) -> Unit = { nextTool ->
+        if (uiState.activeTool == EditorTool.CROP && nextTool != EditorTool.CROP) {
+            commitPendingCropIfNeeded()
+        }
+        viewModel.setActiveTool(nextTool)
+    }
+
+    val onSeekVideo: (Long) -> Unit = { pos ->
+        currentPositionMs = pos
+        videoPlayerRef?.seekTo(pos)
+    }
+
+    val onScrubStart: (Boolean) -> Unit = { isTrimHandle ->
+        wasPlayingBeforeScrub = isVideoPlaying
+        isTimelineScrubbing = true
+        videoPlayerRef?.pause()
+        if (isTrimHandle) isVideoPlaying = false
+    }
+
+    val onScrubEnd: (Boolean) -> Unit = { isTrimHandle ->
+        videoPlayerRef?.seekTo(currentPositionMs)
+        isTimelineScrubbing = false
+        if (!isTrimHandle && wasPlayingBeforeScrub) {
+            isVideoPlaying = true
+        }
+    }
+
+    val movableMediaStage = remember {
+        movableContentOf<Modifier, Boolean> { stageModifier, showBottomPos ->
+            EditorMediaStage(
+                mediaUri = mediaUri,
+                uiState = uiState,
+                viewModel = viewModel,
+                isVideoPlaying = isVideoPlaying,
+                onToggleVideoPlayPause = { isVideoPlaying = !isVideoPlaying },
+                currentPositionMsProvider = { currentPositionMs },
+                isTimelineScrubbing = isTimelineScrubbing,
+                isComparingOriginal = isComparingOriginal,
+                onPlayerReady = { videoPlayerRef = it },
+                onPositionDiscovered = { currentPositionMs = it },
+                onPhotoCropBoundsChanged = { pendingPhotoCropBounds = it },
+                onVideoCropBoundsChanged = { pendingVideoCropBounds = it },
+                onEditTextSticker = {
+                    editingTextSticker = it
+                    isTextEditorDialogVisible = true
+                },
+                showBottomPositionLabel = showBottomPos,
+                modifier = stageModifier
+            )
+        }
+    }
+
+    BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
-            .background(androidx.compose.ui.graphics.Color.Black)
+            .background(tokens.colors.background)
+            .onPreviewKeyEvent { event ->
+                if (event.type != KeyEventType.KeyDown || isTextEditorDialogVisible) return@onPreviewKeyEvent false
+                when {
+                    event.key == Key.Spacebar && uiState.isVideo -> {
+                        isVideoPlaying = !isVideoPlaying
+                        true
+                    }
+                    event.isCtrlPressed && event.isShiftPressed && event.key == Key.Z -> {
+                        if (uiState.canRedo) viewModel.redo()
+                        true
+                    }
+                    event.isCtrlPressed && event.key == Key.Z -> {
+                        if (uiState.canUndo) viewModel.undo()
+                        true
+                    }
+                    event.isCtrlPressed && event.key == Key.S -> {
+                        if (!uiState.isLoading && !uiState.isExportingVideo) handleSaveClick()
+                        true
+                    }
+                    else -> false
+                }
+            }
     ) {
-        Column(
-            modifier = Modifier.fillMaxSize()
-        ) {
-            // Barra superior estandarizada con acciones de cancelar (X) y guardar (Save) en contenedores estilizados
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .statusBarsPadding()
-                    .padding(horizontal = 16.dp, vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Surface(
-                    onClick = handleExit,
-                    shape = androidx.compose.foundation.shape.CircleShape,
-                    color = MaterialTheme.colorScheme.surfaceContainerHighest,
-                    contentColor = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.size(42.dp)
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            imageVector = Icons.Filled.Close,
-                            contentDescription = stringResource(R.string.action_back),
-                            tint = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.size(22.dp)
-                        )
-                    }
-                }
+        val layoutTier = resolveEditorLayoutTier(maxWidth, maxHeight)
+        val isCompactHeight = maxHeight < 480.dp
+        val showHeaderPosition = uiState.isVideo && (isCompactHeight || layoutTier == EditorLayoutTier.EXPANDED_TABLET || layoutTier == EditorLayoutTier.LARGE_DESKTOP)
+        val centerStatusProvider: (() -> String)? = if (showHeaderPosition && uiState.videoDurationMs > 0L) {
+            { "${formatDurationMs(currentPositionMs)} / ${formatDurationMs(uiState.videoDurationMs)}" }
+        } else {
+            null
+        }
 
-                Spacer(modifier = Modifier.weight(1f))
-
-                if (viewModel.hasUnsavedChanges) {
-                    Surface(
-                        onClick = {
-                            haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
-                            pendingVideoCropBounds = null
-                            currentPositionMs = 0L
-                            seekPositionMs = 0L
-                            viewModel.resetAllEditorState()
-                        },
-                        shape = androidx.compose.foundation.shape.CircleShape,
-                        color = MaterialTheme.colorScheme.surfaceContainerHighest,
-                        contentColor = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.height(42.dp)
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(6.dp),
-                            modifier = Modifier.padding(horizontal = 16.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Filled.Refresh,
-                                contentDescription = stringResource(R.string.action_reset),
-                                modifier = Modifier.size(18.dp)
-                            )
-                            Text(
-                                text = stringResource(R.string.action_reset),
-                                style = MaterialTheme.typography.labelLarge,
-                                fontWeight = FontWeight.SemiBold
-                            )
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.width(8.dp))
-                }
-
-                val context = LocalContext.current
-
-                androidx.compose.material3.Button(
-                    onClick = {
-                        if (uiState.isVideo) {
-                            isVideoPlaying = false
-                            viewModel.exportVideo(
-                                context = context,
-                                onSaveSuccess = onSaveSuccess,
-                                onSaveError = { errorMsg ->
-                                    android.widget.Toast.makeText(
-                                        context,
-                                        "${context.getString(R.string.video_export_error)}: $errorMsg",
-                                        android.widget.Toast.LENGTH_LONG
-                                    ).show()
-                                }
-                            )
-                        } else {
-                            if (uiState.activeTool == EditorTool.CROP) {
-                                isCroppingPhoto = true
-                                coroutineScope.launch(Dispatchers.Default) {
-                                    val cropped = try {
-                                        cropImageViewRef?.getCroppedImage()
-                                    } catch (e: Exception) {
-                                        e.printStackTrace()
-                                        null
-                                    }
-                                    withContext(Dispatchers.Main) {
-                                        isCroppingPhoto = false
-                                        viewModel.saveEditedImage(context, baseBitmap = cropped, onSaveSuccess = onSaveSuccess)
-                                    }
-                                }
-                            } else {
-                                viewModel.saveEditedImage(context, baseBitmap = uiState.croppedBitmap, onSaveSuccess = onSaveSuccess)
-                            }
-                        }
-                    },
-                    enabled = !uiState.isLoading && !uiState.isExportingVideo && !isCroppingPhoto,
-                    shape = androidx.compose.foundation.shape.CircleShape,
-                    colors = androidx.compose.material3.ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.primary,
-                        contentColor = MaterialTheme.colorScheme.onPrimary
-                    ),
-                    modifier = Modifier.height(42.dp),
-                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 22.dp, vertical = 6.dp)
-                ) {
-                    if (uiState.isLoading || uiState.isExportingVideo) {
-                        androidx.compose.material3.CircularProgressIndicator(
-                            modifier = Modifier.size(18.dp),
-                            strokeWidth = 2.dp,
-                            color = MaterialTheme.colorScheme.onPrimary
-                        )
-                    } else {
-                        Text(
-                            text = stringResource(R.string.action_save),
-                            style = MaterialTheme.typography.labelLarge,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
-                }
-            }
-
-            // Área central inmersiva con delimitación estricta (clipToBounds) para que el zoom nunca tape los botones
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f)
-                    .clipToBounds()
-                    .padding(horizontal = 24.dp, vertical = 16.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                if (uiState.isVideo) {
-                    VideoEditorCanvas(
-                        videoUri = uiState.mediaUri,
-                        isPlaying = isVideoPlaying,
-                        rotationDegrees = uiState.rotationDegrees,
-                        isFlippedHorizontally = uiState.isFlippedHorizontally,
-                        isFlippedVertically = uiState.isFlippedVertically,
-                        aspectRatio = uiState.selectedAspectRatio,
-                        colorMatrix = uiState.colorMatrix,
-                        isCropMode = (uiState.activeTool == EditorTool.CROP),
-                        trimStartMs = uiState.trimStartMs,
-                        trimEndMs = uiState.trimEndMs,
-                        volume = uiState.videoVolume,
-                        isMuted = uiState.isVideoMuted,
-                        speed = uiState.videoSpeed,
-                        seekPositionMs = seekPositionMs,
-                        isDrawingMode = (uiState.activeTool == EditorTool.MARKUP && uiState.markupSubTool == MarkupSubTool.DRAW),
-                        drawingPaths = uiState.drawingPaths,
-                        brushColor = uiState.brushColor,
-                        strokeWidth = uiState.strokeWidth,
-                        brushMode = uiState.brushMode,
-                        isEraserActive = uiState.isEraserActive,
-                        onAddDrawingPath = viewModel::addDrawingPath,
-                        isTextMode = (uiState.activeTool == EditorTool.MARKUP && uiState.markupSubTool == MarkupSubTool.TEXT),
-                        textStickers = uiState.textStickers,
-                        onUpdateTextSticker = viewModel::addOrUpdateTextSticker,
-                        onEditTextSticker = {
-                            editingTextSticker = it
-                            isTextEditorDialogVisible = true
-                        },
-                        onDeleteTextSticker = viewModel::removeTextSticker,
-                        onDurationDiscovered = viewModel::setVideoDuration,
-                        onPositionDiscovered = { pos -> currentPositionMs = pos },
-                        videoCropBounds = uiState.videoCropBounds,
-                        onCropBoundsChanged = { normRect -> pendingVideoCropBounds = normRect },
-                        modifier = Modifier.fillMaxSize()
-                    )
-                } else if (uiState.activeTool == EditorTool.CROP) {
-                    NierikaCropView(
-                        mediaUri = mediaUri,
-                        croppedBitmap = uiState.croppedBitmap,
-                        aspectRatio = uiState.selectedAspectRatio,
-                        customAspectRatioPair = uiState.customAspectRatioPair,
-                        rotationDegrees = uiState.rotationDegrees,
-                        isFlippedHorizontally = uiState.isFlippedHorizontally,
-                        isFlippedVertically = uiState.isFlippedVertically,
-                        onCropViewReady = { cropImageViewRef = it },
-                        modifier = Modifier.fillMaxSize()
-                    )
-                } else {
-                    NativeCropCanvas(
-                        mediaUri = mediaUri,
-                        croppedBitmap = uiState.croppedBitmap,
-                        rotationDegrees = if (uiState.croppedBitmap != null) 0f else uiState.rotationDegrees,
-                        isFlippedHorizontally = if (uiState.croppedBitmap != null) false else uiState.isFlippedHorizontally,
-                        isFlippedVertically = if (uiState.croppedBitmap != null) false else uiState.isFlippedVertically,
-                        aspectRatio = if (uiState.croppedBitmap != null) CropAspectRatio.FREE else uiState.selectedAspectRatio,
-                        colorMatrix = uiState.colorMatrix,
-                        isCropMode = false,
-                        isCanvasExpansionMode = (uiState.activeTool == EditorTool.CANVAS),
-                        isCanvasEnabled = uiState.isCanvasEnabled,
-                        canvasPaddingX = uiState.canvasPaddingX,
-                        canvasPaddingY = uiState.canvasPaddingY,
-                        canvasBgMode = uiState.canvasBgMode,
-                        canvasBlurRadius = uiState.canvasBlurRadius,
-                        canvasSolidColor = uiState.canvasSolidColor,
-                        isDrawingMode = (uiState.activeTool == EditorTool.MARKUP && uiState.markupSubTool == MarkupSubTool.DRAW),
-                        drawingPaths = uiState.drawingPaths,
-                        brushColor = uiState.brushColor,
-                        strokeWidth = uiState.strokeWidth,
-                        brushMode = uiState.brushMode,
-                        isEraserActive = uiState.isEraserActive,
-                        onAddDrawingPath = viewModel::addDrawingPath,
-                        isTextMode = (uiState.activeTool == EditorTool.MARKUP && uiState.markupSubTool == MarkupSubTool.TEXT),
-                        textStickers = uiState.textStickers,
-                        onUpdateTextSticker = viewModel::addOrUpdateTextSticker,
-                        onEditTextSticker = {
-                            editingTextSticker = it
-                            isTextEditorDialogVisible = true
-                        },
-                        onDeleteTextSticker = viewModel::removeTextSticker,
-                        modifier = Modifier.fillMaxSize()
-                    )
-                }
-            }
-
-            // Panel de herramientas dinámico con animación M3 Expressive
-            AnimatedContent(
-                targetState = uiState.activeTool,
-                transitionSpec = {
-                    fadeIn(animationSpec = motionScheme.fastEffectsSpec()) togetherWith
-                            fadeOut(animationSpec = motionScheme.fastEffectsSpec())
+        Column(modifier = Modifier.fillMaxSize()) {
+            EditorTopBar(
+                isVideo = uiState.isVideo,
+                canUndo = uiState.canUndo,
+                canRedo = uiState.canRedo,
+                hasUnsavedChanges = viewModel.hasUnsavedChanges,
+                isComparingOriginal = isComparingOriginal,
+                isBusy = uiState.isLoading || uiState.isExportingVideo,
+                onCloseClick = handleExit,
+                onUndoClick = {
+                    pendingPhotoCropBounds = null
+                    pendingVideoCropBounds = null
+                    viewModel.undo()
                 },
-                label = "toolPanelAnimation"
-            ) { tool ->
-                when (tool) {
-                    EditorTool.TRIM -> {
-                        VideoTimelineTrimmer(
-                            videoUri = uiState.mediaUri,
-                            durationMs = uiState.videoDurationMs,
-                            trimStartMs = uiState.trimStartMs,
-                            trimEndMs = uiState.trimEndMs,
-                            currentPositionMsProvider = { currentPositionMs },
-                            isPlaying = isVideoPlaying,
-                            onTogglePlayPause = { isVideoPlaying = !isVideoPlaying },
-                            onTrimRangeChange = viewModel::setTrimRange,
-                            onSeekTo = { pos -> seekPositionMs = pos }
-                        )
-                    }
+                onRedoClick = {
+                    pendingPhotoCropBounds = null
+                    pendingVideoCropBounds = null
+                    viewModel.redo()
+                },
+                onCompareChange = { isComparingOriginal = it },
+                onResetClick = {
+                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                    pendingPhotoCropBounds = null
+                    pendingVideoCropBounds = null
+                    currentPositionMs = 0L
+                    videoPlayerRef?.seekTo(0L)
+                    viewModel.resetAllEditorState()
+                },
+                onSaveClick = handleSaveClick,
+                onExportGifClick = {
+                    commitPendingCropIfNeeded()
+                    isVideoPlaying = false
+                    isGifOptionsSheetVisible = true
+                },
+                onCaptureFrameClick = {
+                    commitPendingCropIfNeeded()
+                    isVideoPlaying = false
+                    viewModel.captureVideoFrame(
+                        context = context,
+                        positionMs = currentPositionMs,
+                        onCaptured = {
+                            Toast.makeText(
+                                context,
+                                context.getString(R.string.editor_capture_frame_saved),
+                                Toast.LENGTH_SHORT
+                            ).show()
+                        },
+                        onCaptureError = { err ->
+                            Toast.makeText(
+                                context,
+                                "${context.getString(R.string.editor_capture_frame_error)}: $err",
+                                Toast.LENGTH_LONG
+                            ).show()
+                        }
+                    )
+                },
+                isCompactHeight = isCompactHeight,
+                centerStatusProvider = centerStatusProvider
+            )
 
-                    EditorTool.VOLUME -> {
-                        VideoVolumeToolbar(
-                            volume = uiState.videoVolume,
-                            isMuted = uiState.isVideoMuted,
-                            onVolumeChange = viewModel::setVideoVolume,
-                            onMuteToggle = viewModel::setVideoMuted,
-                            onDone = { viewModel.setActiveTool(EditorTool.TRIM) }
-                        )
-                    }
+            when (layoutTier) {
+                EditorLayoutTier.COMPACT_PORTRAIT -> {
+                    movableMediaStage(
+                        Modifier
+                            .fillMaxWidth()
+                            .weight(1f),
+                        true
+                    )
 
-                    EditorTool.SPEED -> {
-                        VideoSpeedToolbar(
-                            speed = uiState.videoSpeed,
-                            onSpeedChange = viewModel::setVideoSpeed,
-                            onDone = { viewModel.setActiveTool(EditorTool.TRIM) }
-                        )
-                    }
+                    EditorToolPanelHost(
+                        uiState = uiState,
+                        viewModel = viewModel,
+                        filmstripThumbnails = filmstripThumbnails,
+                        currentPositionMsProvider = { currentPositionMs },
+                        onSeekVideoTo = onSeekVideo,
+                        onScrubStart = onScrubStart,
+                        onScrubEnd = onScrubEnd,
+                        onOpenNewTextDialog = {
+                            editingTextSticker = null
+                            isTextEditorDialogVisible = true
+                        },
+                        onEditTextSticker = { sticker ->
+                            editingTextSticker = sticker
+                            isTextEditorDialogVisible = true
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    )
 
-                    EditorTool.CROP -> {
-                        CropToolbar(
-                            selectedAspectRatio = uiState.selectedAspectRatio,
-                            customAspectRatioPair = uiState.customAspectRatioPair,
-                            onSelectAspectRatio = viewModel::setAspectRatio,
-                            onSelectCustomAspectRatio = viewModel::setCustomAspectRatio,
-                            onRotateClick = viewModel::rotate90Degrees,
-                            onFlipHorizontalClick = viewModel::toggleFlipHorizontal,
-                            onFlipVerticalClick = viewModel::toggleFlipVertical,
-                            onResetClick = {
-                                pendingVideoCropBounds = null
-                                viewModel.resetTransformations()
-                            },
-                            onConfirmCropClick = {
-                                if (uiState.isVideo) {
-                                    viewModel.setVideoCropBounds(pendingVideoCropBounds)
-                                    viewModel.setActiveTool(EditorTool.TRIM)
-                                } else {
-                                    isCroppingPhoto = true
-                                    coroutineScope.launch(Dispatchers.Default) {
-                                        val cropped = try {
-                                            cropImageViewRef?.getCroppedImage()
-                                        } catch (e: Exception) {
-                                            e.printStackTrace()
-                                            null
-                                        }
-                                        withContext(Dispatchers.Main) {
-                                            viewModel.applyCroppedBitmap(cropped)
-                                            isCroppingPhoto = false
-                                        }
-                                    }
-                                }
-                            }
-                        )
-                    }
+                    EditorFloatingToolbar(
+                        activeTool = uiState.activeTool,
+                        onSelectTool = handleSelectTool,
+                        isVideo = uiState.isVideo,
+                        railMode = EditorRailMode.BOTTOM_PILL,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
 
-                    EditorTool.ADJUST -> {
-                        AdjustmentToolbar(
-                            brightness = uiState.brightness,
-                            contrast = uiState.contrast,
-                            saturation = uiState.saturation,
-                            highlights = uiState.highlights,
-                            shadows = uiState.shadows,
-                            temperature = uiState.temperature,
-                            onBrightnessChange = viewModel::setBrightness,
-                            onContrastChange = viewModel::setContrast,
-                            onSaturationChange = viewModel::setSaturation,
-                            onHighlightsChange = viewModel::setHighlights,
-                            onShadowsChange = viewModel::setShadows,
-                            onTemperatureChange = viewModel::setTemperature,
-                            onResetAdjustments = viewModel::resetAdjustments
-                        )
-                    }
-
-                    EditorTool.CANVAS -> {
-                        CanvasExpansionToolbar(
-                            paddingX = uiState.canvasPaddingX,
-                            paddingY = uiState.canvasPaddingY,
-                            bgMode = uiState.canvasBgMode,
-                            blurRadius = uiState.canvasBlurRadius,
-                            selectedSolidColor = uiState.canvasSolidColor,
-                            onPaddingXChange = viewModel::setCanvasPaddingX,
-                            onPaddingYChange = viewModel::setCanvasPaddingY,
-                            onSelectBgMode = viewModel::setCanvasBgMode,
-                            onBlurRadiusChange = viewModel::setCanvasBlurRadius,
-                            onSolidColorChange = viewModel::setCanvasSolidColor,
-                            onResetCanvas = viewModel::resetCanvas
-                        )
-                    }
-
-                    EditorTool.MARKUP -> {
-                        MarkupToolbar(
-                            selectedSubTool = uiState.markupSubTool,
-                            onSelectSubTool = viewModel::setMarkupSubTool,
+                EditorLayoutTier.SLIM_EDGE -> {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(1f)
+                            .displayCutoutPadding(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        EditorFloatingToolbar(
+                            activeTool = uiState.activeTool,
+                            onSelectTool = handleSelectTool,
                             isVideo = uiState.isVideo,
-                            brushMode = uiState.brushMode,
-                            isEraserActive = uiState.isEraserActive,
-                            strokeWidth = uiState.strokeWidth,
-                            brushColor = uiState.brushColor,
-                            canUndo = uiState.canUndo,
-                            canRedo = uiState.canRedo,
-                            hasStrokes = uiState.drawingPaths.isNotEmpty(),
-                            onSelectBrushMode = viewModel::setBrushMode,
-                            onToggleEraser = viewModel::setEraserActive,
-                            onStrokeWidthChange = viewModel::setStrokeWidth,
-                            onSelectColor = viewModel::setBrushColor,
-                            onUndoClick = viewModel::undoDrawing,
-                            onRedoClick = viewModel::redoDrawing,
-                            onClearClick = viewModel::clearDrawing,
-                            textStickers = uiState.textStickers,
-                            onAddNewTextClick = {
+                            railMode = EditorRailMode.VERTICAL_FLOATING
+                        )
+
+                        movableMediaStage(
+                            Modifier
+                                .weight(1f)
+                                .fillMaxHeight(),
+                            !showHeaderPosition
+                        )
+
+                        EditorSlimRightEdge(
+                            uiState = uiState,
+                            viewModel = viewModel,
+                            adaptiveState = adaptiveState,
+                            onOpenNewTextDialog = {
                                 editingTextSticker = null
                                 isTextEditorDialogVisible = true
-                            },
-                            onDoneClick = {
-                                val defaultTool = if (uiState.isVideo) EditorTool.TRIM else EditorTool.CROP
-                                viewModel.setActiveTool(defaultTool)
                             }
                         )
                     }
-                }
-            }
 
-            // Barra inferior de navegación entre herramientas de edición
-            EditorBottomNavigation(
-                activeTool = uiState.activeTool,
-                onSelectTool = { nextTool ->
-                    if (!uiState.isVideo && uiState.activeTool == EditorTool.CROP && nextTool != EditorTool.CROP) {
-                        isCroppingPhoto = true
-                        coroutineScope.launch(Dispatchers.Default) {
-                            val cropped = try {
-                                cropImageViewRef?.getCroppedImage()
-                            } catch (e: Exception) {
-                                e.printStackTrace()
-                                null
-                            }
-                            withContext(Dispatchers.Main) {
-                                if (cropped != null) {
-                                    viewModel.setCroppedBitmap(cropped)
-                                }
-                                viewModel.setActiveTool(nextTool)
-                                isCroppingPhoto = false
+                    EditorSlimBottomStrip(
+                        uiState = uiState,
+                        viewModel = viewModel,
+                        adaptiveState = adaptiveState,
+                        filmstripThumbnails = filmstripThumbnails,
+                        currentPositionMsProvider = { currentPositionMs },
+                        onSeekVideoTo = onSeekVideo,
+                        onScrubStart = onScrubStart,
+                        onScrubEnd = onScrubEnd,
+                        onOpenNewTextDialog = {
+                            editingTextSticker = null
+                            isTextEditorDialogVisible = true
+                        },
+                        onEditTextSticker = { sticker ->
+                            editingTextSticker = sticker
+                            isTextEditorDialogVisible = true
+                        }
+                    )
+                }
+
+                EditorLayoutTier.EXPANDED_TABLET,
+                EditorLayoutTier.LARGE_DESKTOP -> {
+                    val isDesktop = layoutTier == EditorLayoutTier.LARGE_DESKTOP
+                    val inspectorWidth = if (isDesktop) {
+                        tokens.editor.inspectorDesktopWidth
+                    } else {
+                        tokens.editor.inspectorTabletWidth
+                    }
+
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(1f)
+                            .navigationBarsPadding()
+                            .displayCutoutPadding(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(tokens.spacing.elementGap)
+                    ) {
+                        EditorFloatingToolbar(
+                            activeTool = uiState.activeTool,
+                            onSelectTool = handleSelectTool,
+                            isVideo = uiState.isVideo,
+                            railMode = if (isDesktop) EditorRailMode.VERTICAL_EXPANDED else EditorRailMode.VERTICAL_LABELED
+                        )
+
+                        Column(
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxHeight(),
+                            verticalArrangement = Arrangement.spacedBy(tokens.spacing.inlineGap)
+                        ) {
+                            movableMediaStage(
+                                Modifier
+                                    .fillMaxWidth()
+                                    .weight(1f),
+                                false
+                            )
+
+                            if (uiState.isVideo) {
+                                VideoTimelineTrimmer(
+                                    thumbnails = filmstripThumbnails,
+                                    durationMs = uiState.videoDurationMs,
+                                    trimStartMs = uiState.trimStartMs,
+                                    trimEndMs = uiState.trimEndMs,
+                                    currentPositionMsProvider = { currentPositionMs },
+                                    onTrimRangeChange = viewModel::setTrimRange,
+                                    onSeekTo = onSeekVideo,
+                                    onScrubStart = { isTrimHandle ->
+                                        if (isTrimHandle) viewModel.saveHistoryCheckpoint()
+                                        onScrubStart(isTrimHandle)
+                                    },
+                                    onScrubEnd = onScrubEnd,
+                                    isCompact = true,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = tokens.spacing.mediumGap, vertical = tokens.spacing.inlineGap)
+                                )
                             }
                         }
-                    } else {
-                        viewModel.setActiveTool(nextTool)
-                    }
-                },
-                isVideo = uiState.isVideo
-            )
-        }
 
-        if (isTextEditorDialogVisible) {
-            TextStickerEditorDialog(
-                initialSticker = editingTextSticker,
-                onDismiss = {
-                    isTextEditorDialogVisible = false
-                    editingTextSticker = null
-                },
-                onConfirm = { sticker ->
-                    viewModel.addOrUpdateTextSticker(sticker)
-                    isTextEditorDialogVisible = false
-                    editingTextSticker = null
+                        Surface(
+                            shape = tokens.shapes.large,
+                            color = tokens.colors.surfaceContainerLow,
+                            modifier = Modifier
+                                .padding(end = tokens.spacing.screenPadding, bottom = tokens.spacing.elementGap)
+                                .width(inspectorWidth)
+                                .fillMaxHeight()
+                        ) {
+                            EditorWideInspectorPane(
+                                uiState = uiState,
+                                viewModel = viewModel,
+                                onOpenNewTextDialog = {
+                                    editingTextSticker = null
+                                    isTextEditorDialogVisible = true
+                                },
+                                onEditTextSticker = { sticker ->
+                                    editingTextSticker = sticker
+                                    isTextEditorDialogVisible = true
+                                }
+                            )
+                        }
+                    }
                 }
-            )
-        }
-
-        if (uiState.isExportingVideo) {
-            com.ixeken.nierika.feature.editor.components.VideoExportProgressDialog(
-                progress = uiState.exportProgress,
-                onCancel = viewModel::cancelVideoExport
-            )
-        }
-
-        if (showDiscardConfirmationDialog) {
-            androidx.compose.material3.AlertDialog(
-                onDismissRequest = { showDiscardConfirmationDialog = false },
-                title = {
-                    Text(
-                        text = stringResource(R.string.editor_discard_dialog_title),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
-                    )
-                },
-                text = {
-                    Text(
-                        text = stringResource(R.string.editor_discard_dialog_message),
-                        style = MaterialTheme.typography.bodyMedium
-                    )
-                },
-                confirmButton = {
-                    androidx.compose.material3.TextButton(
-                        onClick = {
-                            showDiscardConfirmationDialog = false
-                            viewModel.resetAllEditorState()
-                            onDismiss()
-                        },
-                        colors = androidx.compose.material3.ButtonDefaults.textButtonColors(
-                            contentColor = MaterialTheme.colorScheme.error
-                        )
-                    ) {
-                        Text(
-                            text = stringResource(R.string.editor_discard_action_discard),
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
-                },
-                dismissButton = {
-                    androidx.compose.material3.TextButton(
-                        onClick = { showDiscardConfirmationDialog = false }
-                    ) {
-                        Text(
-                            text = stringResource(R.string.editor_discard_action_keep_editing),
-                            fontWeight = FontWeight.Medium
-                        )
-                    }
-                },
-                shape = androidx.compose.foundation.shape.RoundedCornerShape(28.dp),
-                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
-            )
-        }
-        if (isCroppingPhoto) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.5f)),
-                contentAlignment = Alignment.Center
-            ) {
-                CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
             }
         }
+
+        EditorOverlays(
+            isTextEditorDialogVisible = isTextEditorDialogVisible,
+            editingTextSticker = editingTextSticker,
+            onDismissTextEditor = {
+                isTextEditorDialogVisible = false
+                editingTextSticker = null
+            },
+            onConfirmTextSticker = { sticker ->
+                viewModel.addOrUpdateTextSticker(sticker)
+                isTextEditorDialogVisible = false
+                editingTextSticker = null
+            },
+            activeExportKind = uiState.activeExportKind,
+            exportProgress = uiState.exportProgress,
+            onCancelVideoExport = viewModel::cancelVideoExport,
+            isGifOptionsSheetVisible = isGifOptionsSheetVisible,
+            videoDurationMs = uiState.videoDurationMs,
+            trimStartMs = uiState.trimStartMs,
+            trimEndMs = uiState.trimEndMs,
+            currentPositionMs = currentPositionMs,
+            onDismissGifSheet = { isGifOptionsSheetVisible = false },
+            onConfirmGifExport = { gifConfig ->
+                isGifOptionsSheetVisible = false
+                viewModel.exportVideoAsGif(
+                    context = context,
+                    config = gifConfig,
+                    onSaveSuccess = onSaveSuccess,
+                    onSaveError = { errorMsg ->
+                        Toast.makeText(
+                            context,
+                            "${context.getString(R.string.editor_export_gif_error)}: $errorMsg",
+                            Toast.LENGTH_LONG
+                        ).show()
+                    }
+                )
+            },
+            showDiscardDialog = showDiscardConfirmationDialog,
+            onDismissDiscardDialog = { showDiscardConfirmationDialog = false },
+            onConfirmDiscard = {
+                showDiscardConfirmationDialog = false
+                viewModel.resetAllEditorState()
+                onDismiss()
+            }
+        )
     }
 }

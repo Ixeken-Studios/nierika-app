@@ -19,9 +19,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -37,6 +35,7 @@ import coil3.compose.AsyncImage
 import com.ixeken.nierika.core.designsystem.R
 import com.ixeken.nierika.core.designsystem.component.ButtonWithAnimatedShape
 import com.ixeken.nierika.core.designsystem.component.FilledTonalButtonWithAnimatedShape
+import com.ixeken.nierika.core.designsystem.component.NierikaModalBottomSheet
 import com.ixeken.nierika.core.domain.model.MediaItem
 
 /**
@@ -54,9 +53,6 @@ fun PhotoDeleteBottomSheet(
     isPermanentDelete: Boolean = false,
     modifier: Modifier = Modifier
 ) {
-    if (!isVisible) return
-
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val count = items.size.coerceAtLeast(1)
 
     val title = if (isPermanentDelete) {
@@ -71,12 +67,13 @@ fun PhotoDeleteBottomSheet(
         "$count items"
     }
 
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState,
+    NierikaModalBottomSheet(
+        isVisible = isVisible,
+        onDismiss = onDismiss,
         containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
         contentColor = MaterialTheme.colorScheme.onSurface,
         shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+        dragHandle = null,
         modifier = modifier
     ) {
         Column(

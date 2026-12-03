@@ -1,28 +1,31 @@
-Nierika es una alternativa de galería moderna desarrollada con Jetpack Compose y las pautas de Material Design 3 Expressive, diseñada con un fuerte enfoque en privacidad absoluta, rendimiento fluido y herramientas avanzadas de gestión multimedia local.
+Nierika es una alternativa de galería moderna desarrollada con Jetpack Compose y Material Design 3 Expressive, diseñada con un enfoque en privacidad absoluta, rendimiento fluido y herramientas avanzadas de gestión multimedia local.
 
 Funciones clave:
 
 • Diseño Material 3 Expressive, Plegables y Pantallas Grandes
-Interfaz totalmente responsiva y optimizada para dispositivos plegables (foldables), tablets y pantallas anchas. Movimiento espacial fluido, paleta tonal dinámica adaptada a tu fondo de pantalla, 13 esquemas de color artesanales y 8 tipografías locales de alta calidad (incluyendo Google Sans Flex, Outfit, DM Sans y Nunito).
+Interfaz responsiva optimizada para plegables, tablets y pantallas anchas. Movimiento espacial tripartito (Expresivo, Estándar, Reducido), colores dinámicos, 13 temas de color (incluyendo Grafito), 4 estilos de paleta (Tonal Spot, Expresivo, Fidelidad, Monocromático), modo Negro Puro OLED, 8 tipografías locales, 4 estilos de barra de navegación y desenfoque progresivo tipo cristal.
 
-• Álbumes y Organización
-Crea colecciones a tu medida con portadas personalizadas, descripciones, etiquetas individuales y orden cronológico preciso. Administra tus fotos y videos en lote sin complicaciones.
+• Retículas Flexibles, Selección por Arrastre y Álbumes
+Elige entre retículas 3x3, 4x4, 5x5 o Comfy con agrupación temporal independiente (Día, Semana, Mes o Año) y selección continua deslizando el dedo. Organiza álbumes en vista de lista o columnas con portadas personalizadas, etiquetas, descripciones y orden manual por arrastrar y soltar, fecha, cantidad o nombre.
+
+• Visor Inmersivo, OCR Offline y Reproductor de Video
+Las fotos se abren desde su lugar exacto en la cuadrícula y regresan a él al cerrarlas. Incluye reconocimiento de texto offline (OCR) para copiar, buscar o compartir texto de tus imágenes, y un reproductor de video M3 Expressive con 3 estilos de barra (Squiggly, Wavy, Slim), desplazamiento de precisión, control de velocidad y Picture-in-Picture.
 
 • Exportación e Importación en ZIP
-Respalda, exporta o comparte álbumes completos en formato estándar .ZIP directamente en tu dispositivo sin necesidad de conexión externa.
+Respalda, exporta o comparte álbumes completos en archivos estándar .ZIP directamente en tu dispositivo sin conexión externa.
 
 • Suite de Edición de Fotos y Videos
-- Expansión de Lienzo: Modifica la proporción de aspecto con marcos desenfocados o colores sólidos.
+- Expansión de Lienzo y Marcos Pixel: Cambia la proporción con relleno desenfocado o sólido, o enmarca tus capturas en dispositivos Pixel y Pixel Fold con exportación en PNG transparente.
 - Ajustes de Color: Controla brillo, contraste, saturación, luces, sombras y calidez.
-- Dibujo y Anotaciones: Pincel libre, desenfoque/pixelado (censura de áreas sensibles), borrador y texto enriquecido.
-- Edición de Video: Recorta metraje, controla niveles de volumen, silencia audio y extrae fotogramas en alta resolución. Desarrollado con AndroidX Media3.
+- Dibujo y Anotaciones: Pincel libre, herramienta de pixelado para censurar áreas sensibles, borrador y texto estilizado.
+- Edición de Video y GIF: Recorta clips, ajusta volumen o velocidad, extrae fotogramas y exporta GIFs animados con AndroidX Media3.
 
 • Bóveda Secreta y Camuflaje
-- Bóveda Segura: Entorno privado aislado, bloqueado con PIN o huella digital para proteger fotos y videos del resto del sistema.
-- Camuflaje de Icono: Cambia el icono y nombre en el lanzador al instante por Nepo Calculadora, Drafto Notas, Cámara o Biblioteca.
+- Bóveda Segura: Espacio privado bloqueado con PIN o biometría para ocultar fotos y videos del resto del sistema.
+- Camuflaje de Icono: Cambia el icono y nombre en el lanzador al instante por Nepo Calculadora, Drafto Notas, Cámara, Biblioteca, Fotos o Galería.
 
-• Detalles EXIF y Limpiador de Privacidad
-Inspecciona parámetros de captura completos (cámara, exposición, ISO, longitud focal, altitud) y elimina todos los metadatos con un solo toque antes de compartir.
+• Detalles EXIF, Editor de Fecha y Limpiador de Privacidad
+Inspecciona parámetros de captura (cámara, exposición, ISO, longitud focal, altitud), corrige fecha y hora, y elimina metadatos con un toque antes de compartir.
 
 • 100% Local y Privacidad Total
 Cero analíticas, cero rastreadores y cero subidas a la nube. Tus recuerdos permanecen exclusivamente en tu dispositivo.

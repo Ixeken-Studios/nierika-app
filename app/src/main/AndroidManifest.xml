@@ -45,7 +45,7 @@
             android:theme="@style/Theme.Nierika"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|uiMode|keyboardHidden"
             android:supportsPictureInPicture="true"
-            android:enableOnBackInvokedCallback="false"
+            android:enableOnBackInvokedCallback="true"
             android:windowSoftInputMode="adjustResize">
 
             <!-- Selector de medios (ACTION_PICK) para otras aplicaciones -->

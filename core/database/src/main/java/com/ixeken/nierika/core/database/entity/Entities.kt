@@ -13,7 +13,8 @@ data class AlbumEntity(
     val name: String,
     val description: String,
     val coverUri: String?,
-    val createdAtMillis: Long
+    val createdAtMillis: Long,
+    val sortOrder: Int = 0
 )
 
 /**

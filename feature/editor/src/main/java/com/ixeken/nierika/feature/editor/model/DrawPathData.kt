@@ -14,7 +14,7 @@ enum class DrawBrushMode {
 }
 
 /**
- * Representa un trazo a mano alzada realizado sobre el lienzo de edición.
+ * Representa un trazo a mano alzada realizado sobre el lienzo de ediciÃ³n.
  */
 data class DrawPathData(
     val id: String = UUID.randomUUID().toString(),

@@ -4,7 +4,9 @@ import com.ixeken.nierika.core.data.repository.AlbumRepositoryImpl
 import com.ixeken.nierika.core.data.repository.MediaRepositoryImpl
 import com.ixeken.nierika.core.data.repository.UserPreferencesRepositoryImpl
 import com.ixeken.nierika.core.data.repository.VaultRepositoryImpl
+import com.ixeken.nierika.core.data.update.GitHubUpdateCheckerImpl
 import com.ixeken.nierika.core.domain.repository.AlbumRepository
+import com.ixeken.nierika.core.domain.repository.AppUpdateChecker
 import com.ixeken.nierika.core.domain.repository.MediaRepository
 import com.ixeken.nierika.core.domain.repository.UserPreferencesRepository
 import com.ixeken.nierika.core.domain.repository.VaultRepository
@@ -44,4 +46,10 @@ abstract class DataModule {
     abstract fun bindVaultRepository(
         impl: VaultRepositoryImpl
     ): VaultRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindAppUpdateChecker(
+        impl: GitHubUpdateCheckerImpl
+    ): AppUpdateChecker
 }

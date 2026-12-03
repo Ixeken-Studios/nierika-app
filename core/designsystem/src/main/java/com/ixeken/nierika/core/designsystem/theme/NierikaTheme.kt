@@ -1,10 +1,10 @@
 package com.ixeken.nierika.core.designsystem.theme
 
 import android.app.Activity
+import android.content.Context
 import android.os.Build
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.LocalTextStyle
@@ -17,102 +17,141 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.Density
 import androidx.core.view.WindowCompat
+import com.ixeken.nierika.core.designsystem.component.LocalMediaBadgeSpec
+import com.ixeken.nierika.core.designsystem.component.NierikaMediaBadgeSpec
+import com.ixeken.nierika.core.designsystem.theme.tokens.LocalNierikaTokens
+import com.ixeken.nierika.core.designsystem.theme.tokens.createNierikaTokens
+import com.ixeken.nierika.core.designsystem.util.LocalMediaTransitionTracker
+import com.ixeken.nierika.core.designsystem.util.MediaTransitionTracker
 
 /**
  * Genera la tipografía de Nierika con la fuente seleccionada.
  */
 fun createNierikaTypography(
     fontFamily: FontFamily = FontFamily.Default
-): Typography {
-    val defaultTypography = Typography()
-    return Typography(
-        displayLarge = defaultTypography.displayLarge.copy(fontFamily = fontFamily),
-        displayMedium = defaultTypography.displayMedium.copy(fontFamily = fontFamily),
-        displaySmall = defaultTypography.displaySmall.copy(fontFamily = fontFamily),
-        headlineLarge = defaultTypography.headlineLarge.copy(fontFamily = fontFamily),
-        headlineMedium = defaultTypography.headlineMedium.copy(fontFamily = fontFamily),
-        headlineSmall = defaultTypography.headlineSmall.copy(fontFamily = fontFamily),
-        titleLarge = defaultTypography.titleLarge.copy(fontFamily = fontFamily),
-        titleMedium = defaultTypography.titleMedium.copy(fontFamily = fontFamily),
-        titleSmall = defaultTypography.titleSmall.copy(fontFamily = fontFamily),
-        bodyLarge = defaultTypography.bodyLarge.copy(fontFamily = fontFamily),
-        bodyMedium = defaultTypography.bodyMedium.copy(fontFamily = fontFamily),
-        bodySmall = defaultTypography.bodySmall.copy(fontFamily = fontFamily),
-        labelLarge = defaultTypography.labelLarge.copy(fontFamily = fontFamily),
-        labelMedium = defaultTypography.labelMedium.copy(fontFamily = fontFamily),
-        labelSmall = defaultTypography.labelSmall.copy(fontFamily = fontFamily)
-    )
-}
+): Typography = Typography(fontFamily = fontFamily)
 
 /**
  * Anima cada token del ColorScheme con un spring rápido para que los cambios
  * de tema se perciban fluidos en lugar de instantáneos.
  */
 @Composable
-private fun animateColor(target: Color): Color =
+private fun animateColor(
+    target: Color,
+    animationSpec: FiniteAnimationSpec<Color>
+): Color =
     animateColorAsState(
         targetValue = target,
-        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+        animationSpec = animationSpec,
         label = "themeColor"
     ).value
 
 @Composable
-private fun animateColorScheme(target: ColorScheme): ColorScheme = target.copy(
-    primary = animateColor(target.primary),
-    onPrimary = animateColor(target.onPrimary),
-    primaryContainer = animateColor(target.primaryContainer),
-    onPrimaryContainer = animateColor(target.onPrimaryContainer),
-    inversePrimary = animateColor(target.inversePrimary),
-    secondary = animateColor(target.secondary),
-    onSecondary = animateColor(target.onSecondary),
-    secondaryContainer = animateColor(target.secondaryContainer),
-    onSecondaryContainer = animateColor(target.onSecondaryContainer),
-    tertiary = animateColor(target.tertiary),
-    onTertiary = animateColor(target.onTertiary),
-    tertiaryContainer = animateColor(target.tertiaryContainer),
-    onTertiaryContainer = animateColor(target.onTertiaryContainer),
-    background = animateColor(target.background),
-    onBackground = animateColor(target.onBackground),
-    surface = animateColor(target.surface),
-    onSurface = animateColor(target.onSurface),
-    surfaceVariant = animateColor(target.surfaceVariant),
-    onSurfaceVariant = animateColor(target.onSurfaceVariant),
-    surfaceTint = animateColor(target.surfaceTint),
-    inverseSurface = animateColor(target.inverseSurface),
-    inverseOnSurface = animateColor(target.inverseOnSurface),
-    error = animateColor(target.error),
-    onError = animateColor(target.onError),
-    errorContainer = animateColor(target.errorContainer),
-    onErrorContainer = animateColor(target.onErrorContainer),
-    outline = animateColor(target.outline),
-    outlineVariant = animateColor(target.outlineVariant),
-    scrim = animateColor(target.scrim),
-    surfaceBright = animateColor(target.surfaceBright),
-    surfaceDim = animateColor(target.surfaceDim),
-    surfaceContainer = animateColor(target.surfaceContainer),
-    surfaceContainerHigh = animateColor(target.surfaceContainerHigh),
-    surfaceContainerHighest = animateColor(target.surfaceContainerHighest),
-    surfaceContainerLow = animateColor(target.surfaceContainerLow),
-    surfaceContainerLowest = animateColor(target.surfaceContainerLowest),
-    primaryFixed = animateColor(target.primaryFixed),
-    primaryFixedDim = animateColor(target.primaryFixedDim),
-    onPrimaryFixed = animateColor(target.onPrimaryFixed),
-    onPrimaryFixedVariant = animateColor(target.onPrimaryFixedVariant),
-    secondaryFixed = animateColor(target.secondaryFixed),
-    secondaryFixedDim = animateColor(target.secondaryFixedDim),
-    onSecondaryFixed = animateColor(target.onSecondaryFixed),
-    onSecondaryFixedVariant = animateColor(target.onSecondaryFixedVariant),
-    tertiaryFixed = animateColor(target.tertiaryFixed),
-    tertiaryFixedDim = animateColor(target.tertiaryFixedDim),
-    onTertiaryFixed = animateColor(target.onTertiaryFixed),
-    onTertiaryFixedVariant = animateColor(target.onTertiaryFixedVariant)
+private fun animateColorScheme(
+    target: ColorScheme,
+    animationSpec: FiniteAnimationSpec<Color>
+): ColorScheme = target.copy(
+    primary = animateColor(target.primary, animationSpec),
+    onPrimary = animateColor(target.onPrimary, animationSpec),
+    primaryContainer = animateColor(target.primaryContainer, animationSpec),
+    onPrimaryContainer = animateColor(target.onPrimaryContainer, animationSpec),
+    inversePrimary = animateColor(target.inversePrimary, animationSpec),
+    secondary = animateColor(target.secondary, animationSpec),
+    onSecondary = animateColor(target.onSecondary, animationSpec),
+    secondaryContainer = animateColor(target.secondaryContainer, animationSpec),
+    onSecondaryContainer = animateColor(target.onSecondaryContainer, animationSpec),
+    tertiary = animateColor(target.tertiary, animationSpec),
+    onTertiary = animateColor(target.onTertiary, animationSpec),
+    tertiaryContainer = animateColor(target.tertiaryContainer, animationSpec),
+    onTertiaryContainer = animateColor(target.onTertiaryContainer, animationSpec),
+    background = animateColor(target.background, animationSpec),
+    onBackground = animateColor(target.onBackground, animationSpec),
+    surface = animateColor(target.surface, animationSpec),
+    onSurface = animateColor(target.onSurface, animationSpec),
+    surfaceVariant = animateColor(target.surfaceVariant, animationSpec),
+    onSurfaceVariant = animateColor(target.onSurfaceVariant, animationSpec),
+    surfaceTint = animateColor(target.surfaceTint, animationSpec),
+    inverseSurface = animateColor(target.inverseSurface, animationSpec),
+    inverseOnSurface = animateColor(target.inverseOnSurface, animationSpec),
+    error = animateColor(target.error, animationSpec),
+    onError = animateColor(target.onError, animationSpec),
+    errorContainer = animateColor(target.errorContainer, animationSpec),
+    onErrorContainer = animateColor(target.onErrorContainer, animationSpec),
+    outline = animateColor(target.outline, animationSpec),
+    outlineVariant = animateColor(target.outlineVariant, animationSpec),
+    scrim = animateColor(target.scrim, animationSpec),
+    surfaceBright = animateColor(target.surfaceBright, animationSpec),
+    surfaceDim = animateColor(target.surfaceDim, animationSpec),
+    surfaceContainer = animateColor(target.surfaceContainer, animationSpec),
+    surfaceContainerHigh = animateColor(target.surfaceContainerHigh, animationSpec),
+    surfaceContainerHighest = animateColor(target.surfaceContainerHighest, animationSpec),
+    surfaceContainerLow = animateColor(target.surfaceContainerLow, animationSpec),
+    surfaceContainerLowest = animateColor(target.surfaceContainerLowest, animationSpec),
+    primaryFixed = animateColor(target.primaryFixed, animationSpec),
+    primaryFixedDim = animateColor(target.primaryFixedDim, animationSpec),
+    onPrimaryFixed = animateColor(target.onPrimaryFixed, animationSpec),
+    onPrimaryFixedVariant = animateColor(target.onPrimaryFixedVariant, animationSpec),
+    secondaryFixed = animateColor(target.secondaryFixed, animationSpec),
+    secondaryFixedDim = animateColor(target.secondaryFixedDim, animationSpec),
+    onSecondaryFixed = animateColor(target.onSecondaryFixed, animationSpec),
+    onSecondaryFixedVariant = animateColor(target.onSecondaryFixedVariant, animationSpec),
+    tertiaryFixed = animateColor(target.tertiaryFixed, animationSpec),
+    tertiaryFixedDim = animateColor(target.tertiaryFixedDim, animationSpec),
+    onTertiaryFixed = animateColor(target.onTertiaryFixed, animationSpec),
+    onTertiaryFixedVariant = animateColor(target.onTertiaryFixedVariant, animationSpec)
 )
+
+/**
+ * Resuelve el ColorScheme efectivo combinando Dynamic Color del fondo de pantalla en Android 12+
+ * con el estilo de paleta tonal, modo oscuro y negro puro OLED para mantener una unica fuente
+ * de verdad entre NierikaTheme y las previsualizaciones de configuracion.
+ */
+fun resolveThemeColorScheme(
+    context: Context,
+    themeStyle: ColorSchemeStyle,
+    darkTheme: Boolean,
+    paletteStyle: PaletteStyle = PaletteStyle.EXPRESSIVE,
+    pureBlack: Boolean = false,
+    dynamicColor: Boolean = true
+): ColorScheme {
+    return when {
+        paletteStyle == PaletteStyle.MONOCHROME -> resolveMonochromeColorScheme(
+            darkTheme = darkTheme,
+            pureBlack = pureBlack
+        )
+        themeStyle == ColorSchemeStyle.DYNAMIC && dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
+            val seedColor = context.getColor(android.R.color.system_accent1_500)
+            val (hue, sat) = colorIntToHsl(seedColor)
+            buildM3ColorScheme(
+                hue = hue,
+                saturation = sat,
+                darkTheme = darkTheme,
+                paletteStyle = paletteStyle,
+                pureBlack = pureBlack
+            )
+        }
+        else -> getM3ColorScheme(
+            style = themeStyle,
+            darkTheme = darkTheme,
+            paletteStyle = paletteStyle,
+            pureBlack = pureBlack
+        )
+    }
+}
+
+/**
+ * Resuelve si debe activarse el tema oscuro combinando una preferencia explicita con el sistema.
+ */
+@Composable
+fun resolveDarkTheme(explicitDarkTheme: Boolean?): Boolean =
+    explicitDarkTheme ?: isSystemInDarkTheme()
 
 /**
  * Proveedor central de tema para la aplicación Nierika.
@@ -125,29 +164,44 @@ fun NierikaTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     dynamicColor: Boolean = true,
     themeStyle: ColorSchemeStyle = ColorSchemeStyle.DYNAMIC,
+    paletteStyle: PaletteStyle = PaletteStyle.EXPRESSIVE,
+    pureBlack: Boolean = false,
     fontFamily: FontFamily = FontFamily.Default,
     fontScaleMultiplier: Float = 1.0f,
-    motionScheme: NierikaMotionScheme<*> = NierikaMotionScheme.expressive<Any>(),
+    blurIntensity: Float = 0.6f,
+    motionStyle: MotionStyle = MotionStyle.STANDARD,
+    motionScheme: NierikaMotionScheme<*>? = null,
+    mediaBadgeSpec: NierikaMediaBadgeSpec = NierikaMediaBadgeSpec(),
     content: @Composable () -> Unit
 ) {
     val context = LocalContext.current
-    val targetColorScheme = when {
-        themeStyle == ColorSchemeStyle.DYNAMIC && dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
-            if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-        }
-        else -> getM3ColorScheme(themeStyle, darkTheme)
+    val targetColorScheme = resolveThemeColorScheme(
+        context = context,
+        themeStyle = themeStyle,
+        darkTheme = darkTheme,
+        paletteStyle = paletteStyle,
+        pureBlack = pureBlack,
+        dynamicColor = dynamicColor
+    )
+
+    val effectiveMotionScheme = remember(motionStyle, motionScheme) {
+        motionScheme ?: NierikaMotionScheme.fromStyle<Any>(motionStyle)
     }
 
-    // Animar todos los tokens para transiciones de tema fluidas
-    val colorScheme = animateColorScheme(targetColorScheme)
+    // Animar todos los tokens respetando el esquema de movimiento elegido
+    val colorScheme = animateColorScheme(
+        target = targetColorScheme,
+        animationSpec = effectiveMotionScheme.fastEffectsSpec()
+    )
 
     val view = LocalView.current
     if (!view.isInEditMode) {
         SideEffect {
             val window = (view.context as? Activity)?.window
             if (window != null) {
-                val insetsController = WindowCompat.getInsetsController(window, view)
+                val insetsController = WindowCompat.getInsetsController(window, window.decorView)
                 insetsController.isAppearanceLightStatusBars = !darkTheme
+                insetsController.isAppearanceLightNavigationBars = !darkTheme
             }
         }
     }
@@ -155,6 +209,12 @@ fun NierikaTheme(
     val dynamicTypography = remember(fontFamily) {
         createNierikaTypography(fontFamily)
     }
+
+    val tokens = remember(colorScheme, dynamicTypography, blurIntensity) {
+        createNierikaTokens(colorScheme, dynamicTypography, blurIntensity)
+    }
+
+    val mediaTransitionTracker = remember { MediaTransitionTracker() }
 
     val currentDensity = LocalDensity.current
     val customDensity = remember(currentDensity, fontScaleMultiplier) {
@@ -172,7 +232,11 @@ fun NierikaTheme(
             typography = dynamicTypography
         ) {
             CompositionLocalProvider(
-                LocalNierikaMotionScheme provides motionScheme,
+                LocalNierikaTokens provides tokens,
+                LocalNierikaMotionScheme provides effectiveMotionScheme,
+                LocalMotionStyle provides motionStyle,
+                LocalMediaTransitionTracker provides mediaTransitionTracker,
+                LocalMediaBadgeSpec provides mediaBadgeSpec,
                 LocalTextStyle provides MaterialTheme.typography.bodyLarge.copy(fontFamily = fontFamily),
                 content = content
             )
