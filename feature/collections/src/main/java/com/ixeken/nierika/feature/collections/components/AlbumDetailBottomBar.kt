@@ -61,6 +61,7 @@ fun AlbumDetailBottomBar(
     onDeleteClick: () -> Unit,
     onPickMedia: ((List<MediaItem>) -> Unit)?,
     modifier: Modifier = Modifier,
+    hasPhotos: Boolean = true,
     isToolbarVisible: Boolean = true
 ) {
     val motionScheme = MaterialTheme.nierikaMotionScheme
@@ -145,9 +146,14 @@ fun AlbumDetailBottomBar(
                         label = stringResource(R.string.action_select),
                         tooltipText = stringResource(R.string.action_select_photos),
                         isLeading = false,
+                        enabled = hasPhotos,
+                        containerColor = tokens.colors.surfaceContainerHighest,
+                        contentColor = if (hasPhotos) tokens.colors.onSurface else tokens.colors.onSurfaceVariant,
                         onClick = {
-                            haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
-                            onStartSelectionClick()
+                            if (hasPhotos) {
+                                haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                                onStartSelectionClick()
+                            }
                         }
                     )
                 }

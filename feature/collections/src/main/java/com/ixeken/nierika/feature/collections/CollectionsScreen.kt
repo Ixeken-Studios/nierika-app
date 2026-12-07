@@ -210,9 +210,10 @@ fun CollectionsScreen(
             if (pendingDeleteItems.isNotEmpty()) {
                 viewModel.deletePermanentlyFromDb(pendingDeleteItems.map { it.id })
                 pendingDeleteItems = emptyList()
+            } else {
+                viewModel.refreshSilent()
             }
             pendingDeleteOnAccepted?.invoke()
-            viewModel.refreshSilent()
         } else {
             pendingDeleteItems = emptyList()
         }
@@ -243,9 +244,10 @@ fun CollectionsScreen(
             if (pendingTrashItems.isNotEmpty()) {
                 viewModel.moveToTrashBatch(pendingTrashItems)
                 pendingTrashItems = emptyList()
+            } else {
+                viewModel.refreshSilent()
             }
             pendingTrashOnAccepted?.invoke()
-            viewModel.refreshSilent()
         } else {
             pendingTrashItems = emptyList()
         }
@@ -262,9 +264,10 @@ fun CollectionsScreen(
             if (pendingRestoreItems.isNotEmpty()) {
                 viewModel.onRestoreBatch(pendingRestoreItems)
                 pendingRestoreItems = emptyList()
+            } else {
+                viewModel.refreshSilent()
             }
             pendingRestoreOnAccepted?.invoke()
-            viewModel.refreshSilent()
         } else {
             pendingRestoreItems = emptyList()
         }

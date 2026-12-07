@@ -39,4 +39,5 @@ dependencies {
     implementation(libs.androidx.room.runtime)
     implementation(libs.androidx.paging.runtime)
     implementation(libs.androidx.core.ktx)
+    testImplementation(libs.junit)
 }

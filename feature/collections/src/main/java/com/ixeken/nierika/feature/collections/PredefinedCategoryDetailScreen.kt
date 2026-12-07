@@ -114,7 +114,8 @@ fun PredefinedCategoryDetailScreen(
     val haptic = LocalHapticFeedback.current
     val motionScheme = MaterialTheme.nierikaMotionScheme
 
-    val rawMediaItems by viewModel.getMediaForCategory(category).collectAsStateWithLifecycle(initialValue = emptyList())
+    val categoryMediaFlow = remember(category) { viewModel.getMediaForCategory(category) }
+    val rawMediaItems by categoryMediaFlow.collectAsStateWithLifecycle(initialValue = emptyList())
     val pendingTrashIds by viewModel.pendingTrashIds.collectAsStateWithLifecycle()
     val mediaItems = remember(rawMediaItems, pendingTrashIds) {
         if (pendingTrashIds.isEmpty()) rawMediaItems else rawMediaItems.filter { it.id !in pendingTrashIds }
@@ -157,10 +158,11 @@ fun PredefinedCategoryDetailScreen(
             if (pendingTrashItems.isNotEmpty()) {
                 viewModel.moveToTrashBatch(pendingTrashItems)
                 pendingTrashItems = emptyList()
+            } else {
+                viewModel.refreshSilent()
             }
             // Se ejecuta la transición visual únicamente cuando el usuario autoriza la acción en el diálogo del sistema
             pendingTrashOnAccepted?.invoke()
-            viewModel.refreshSilent()
         } else {
             pendingTrashItems = emptyList()
         }

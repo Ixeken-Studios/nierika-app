@@ -251,7 +251,7 @@ class GitHubUpdateCheckerImpl @Inject constructor(
         private const val FALLBACK_RELEASES_URL = "https://github.com/Ixeken-Studios/nierika-app/releases/latest"
         private const val GITHUB_API_VERSION = "2022-11-28"
         private const val USER_AGENT = "Nierika-Gallery-App"
-        private const val FALLBACK_VERSION_NAME = "1.1.0"
+        private const val FALLBACK_VERSION_NAME = "1.1.1"
         private const val TIMEOUT_MS = 10_000
         private const val HTTP_TOO_MANY_REQUESTS = 429
     }

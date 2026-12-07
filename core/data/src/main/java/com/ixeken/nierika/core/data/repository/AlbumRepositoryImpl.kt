@@ -10,12 +10,30 @@ import com.ixeken.nierika.core.domain.model.Album
 import com.ixeken.nierika.core.domain.model.MediaItem
 import com.ixeken.nierika.core.domain.repository.AlbumRepository
 import com.ixeken.nierika.core.mediastore.MediaStoreFetcher
+import com.ixeken.nierika.core.mediastore.RawMediaItem
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
-import kotlinx.coroutines.flow.map
 import javax.inject.Inject
+
+/**
+ * Resuelve una portada valida para un album evitando URIs huerfanas cuando sus medios fueron
+ * eliminados o movidos a papelera, retornando null si el album no conserva elementos validos.
+ */
+internal fun resolveValidAlbumCover(
+    savedCoverUri: String?,
+    validItems: List<RawMediaItem>
+): String? {
+    if (validItems.isEmpty()) return null
+    if (!savedCoverUri.isNullOrBlank() && validItems.any { it.uriString == savedCoverUri }) {
+        return savedCoverUri
+    }
+    return validItems.minByOrNull {
+        it.dateTakenMillis.takeIf { d -> d > 0 } ?: it.dateModifiedMillis
+    }?.uriString
+}
 
 /**
  * Implementación del repositorio de álbumes respaldada por Room DB y MediaStore.
@@ -43,15 +61,10 @@ class AlbumRepositoryImpl @Inject constructor(
                 val validItems = mediaIds.mapNotNull { id ->
                     if (id !in trashedIds) rawMap[id] else null
                 }
-                val resolvedCover = if (!item.coverUri.isNullOrEmpty()) {
-                    item.coverUri
-                } else if (validItems.isNotEmpty()) {
-                    validItems.minByOrNull {
-                        it.dateTakenMillis.takeIf { d -> d > 0 } ?: it.dateModifiedMillis
-                    }?.uriString
-                } else {
-                    null
-                }
+                val resolvedCover = resolveValidAlbumCover(
+                    savedCoverUri = item.coverUri,
+                    validItems = validItems
+                )
                 val tags = albumDao.getTagsListForAlbum(item.id)
                 Album(
                     id = item.id,
@@ -77,22 +90,17 @@ class AlbumRepositoryImpl @Inject constructor(
                 val trashedIds = trashList.map { t -> t.mediaId }.toSet()
                 val validIds = mediaIds.filter { id -> id !in trashedIds }
                 val rawItems = if (validIds.isNotEmpty()) fetcher.fetchMediaByIds(validIds) else emptyList()
-                val resolvedCover = if (!it.coverUri.isNullOrEmpty()) {
-                    it.coverUri
-                } else if (rawItems.isNotEmpty()) {
-                    rawItems.minByOrNull { m ->
-                        m.dateTakenMillis.takeIf { d -> d > 0 } ?: m.dateModifiedMillis
-                    }?.uriString
-                } else {
-                    null
-                }
+                val resolvedCover = resolveValidAlbumCover(
+                    savedCoverUri = it.coverUri,
+                    validItems = rawItems
+                )
                 val tags = albumDao.getTagsListForAlbum(it.id)
                 Album(
                     id = it.id,
                     name = it.name,
                     description = it.description,
                     coverUri = resolvedCover,
-                    itemCount = validIds.size,
+                    itemCount = rawItems.size,
                     createdAtMillis = it.createdAtMillis,
                     tags = tags,
                     sortOrder = it.sortOrder
@@ -165,8 +173,8 @@ class AlbumRepositoryImpl @Inject constructor(
         return albumId
     }
 
-    override suspend fun updateAlbumCover(albumId: Long, coverUri: String) {
-        albumDao.updateCoverUri(albumId, coverUri)
+    override suspend fun updateAlbumCover(albumId: Long, coverUri: String?) {
+        albumDao.updateCoverUri(albumId, coverUri?.takeIf { it.isNotBlank() })
     }
 
     override suspend fun updateAlbum(
@@ -216,8 +224,9 @@ class AlbumRepositoryImpl @Inject constructor(
                 AlbumMediaCrossRef(albumId, id, baseTime + index)
             }
             albumDao.insertCrossRefs(refs)
-            if (!firstCoverUri.isNullOrEmpty()) {
-                albumDao.updateCoverUri(albumId, firstCoverUri)
+            val cleanCover = firstCoverUri?.takeIf { it.isNotBlank() }
+            if (cleanCover != null) {
+                albumDao.updateCoverUri(albumId, cleanCover)
             }
         }
         return AddToAlbumResult(
@@ -238,15 +247,30 @@ class AlbumRepositoryImpl @Inject constructor(
             }
             albumDao.insertCrossRefs(refs)
         }
-        val resolvedCover = coverUri ?: ""
-        albumDao.updateCoverUri(albumId, resolvedCover)
+        albumDao.updateCoverUri(albumId, coverUri?.takeIf { it.isNotBlank() })
     }
 
     override suspend fun removeMediaFromAlbum(albumId: Long, mediaId: Long) {
-        albumDao.deleteCrossRef(albumId, mediaId)
+        removeMediaBatchFromAlbum(albumId, listOf(mediaId))
+    }
+
+    override suspend fun removeMediaBatchFromAlbum(albumId: Long, mediaIds: List<Long>) {
+        if (mediaIds.isEmpty()) return
+        mediaIds.distinct().chunked(500).forEach { chunk ->
+            albumDao.deleteCrossRefsBatchForAlbum(albumId, chunk)
+        }
         val remainingIds = albumDao.getMediaIdsListForAlbum(albumId)
         if (remainingIds.isEmpty()) {
-            albumDao.updateCoverUri(albumId, "")
+            albumDao.updateCoverUri(albumId, null)
+        } else {
+            val savedCover = albumDao.getAlbumById(albumId).first()?.coverUri
+            if (!savedCover.isNullOrBlank()) {
+                val validRemaining = fetcher.fetchMediaByIds(remainingIds)
+                if (validRemaining.none { it.uriString == savedCover }) {
+                    val fallbackCover = resolveValidAlbumCover(null, validRemaining)
+                    albumDao.updateCoverUri(albumId, fallbackCover)
+                }
+            }
         }
     }
 

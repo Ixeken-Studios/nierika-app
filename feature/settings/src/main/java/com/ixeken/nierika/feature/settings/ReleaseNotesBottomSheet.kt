@@ -82,6 +82,13 @@ fun ReleaseNotesBottomSheet(
                 )
             }
 
+            // Tarjeta de Versión 1.1.1
+            ReleaseVersionCard(
+                header = stringResource(R.string.release_notes_v111_header),
+                tag = stringResource(R.string.release_notes_v111_tag),
+                description = stringResource(R.string.release_notes_v111_changelog)
+            )
+
             // Tarjeta de Versión 1.1
             ReleaseVersionCard(
                 header = stringResource(R.string.release_notes_v11_header),
@@ -186,7 +193,7 @@ private fun ReleaseVersionCard(
     tag: String,
     modifier: Modifier = Modifier,
     description: String? = null,
-    features: @Composable ColumnScope.() -> Unit
+    features: (@Composable ColumnScope.() -> Unit)? = null
 ) {
     val tokens = MaterialTheme.tokens
     Column(
@@ -238,15 +245,17 @@ private fun ReleaseVersionCard(
             )
         }
 
-        HorizontalDivider(
-            color = tokens.colors.outlineVariant.copy(alpha = 0.4f)
-        )
+        if (features != null) {
+            HorizontalDivider(
+                color = tokens.colors.outlineVariant.copy(alpha = 0.4f)
+            )
 
-        // Lista de Funcionalidades Principales
-        Column(
-            verticalArrangement = Arrangement.spacedBy(tokens.spacing.screenPadding),
-            content = features
-        )
+            // Lista de Funcionalidades Principales
+            Column(
+                verticalArrangement = Arrangement.spacedBy(tokens.spacing.screenPadding),
+                content = features
+            )
+        }
     }
 }
 

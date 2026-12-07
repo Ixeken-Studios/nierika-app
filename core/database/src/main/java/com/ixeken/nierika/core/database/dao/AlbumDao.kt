@@ -60,7 +60,7 @@ interface AlbumDao {
     suspend fun insertAlbum(album: AlbumEntity): Long
 
     @Query("UPDATE albums SET coverUri = :coverUri WHERE id = :albumId")
-    suspend fun updateCoverUri(albumId: Long, coverUri: String)
+    suspend fun updateCoverUri(albumId: Long, coverUri: String?)
 
     @Query("DELETE FROM albums WHERE id = :albumId")
     suspend fun deleteAlbum(albumId: Long)
@@ -76,6 +76,13 @@ interface AlbumDao {
 
     @Query("DELETE FROM album_media_cross_ref WHERE albumId = :albumId AND mediaId = :mediaId")
     suspend fun deleteCrossRef(albumId: Long, mediaId: Long)
+
+    /**
+     * Elimina en bloque las relaciones de un album evitando emisiones intermedias en Room
+     * cuando el usuario retira varias o todas las fotografias seleccionadas.
+     */
+    @Query("DELETE FROM album_media_cross_ref WHERE albumId = :albumId AND mediaId IN (:mediaIds)")
+    suspend fun deleteCrossRefsBatchForAlbum(albumId: Long, mediaIds: List<Long>)
 
     @Query("DELETE FROM album_media_cross_ref WHERE mediaId = :mediaId")
     suspend fun deleteCrossRefsForMedia(mediaId: Long)

@@ -44,20 +44,8 @@ private data class WhatsNewHighlight(
 
 private val CURRENT_VERSION_HIGHLIGHTS: List<WhatsNewHighlight> = listOf(
     WhatsNewHighlight(
-        icon = NierikaIcons.GridView,
-        textRes = R.string.whats_new_v11_summary_grid
-    ),
-    WhatsNewHighlight(
-        icon = NierikaIcons.ColorLens,
-        textRes = R.string.whats_new_v11_summary_theme
-    ),
-    WhatsNewHighlight(
-        icon = NierikaIcons.SmartDisplay,
-        textRes = R.string.whats_new_v11_summary_player
-    ),
-    WhatsNewHighlight(
-        icon = NierikaIcons.Bookmarks,
-        textRes = R.string.whats_new_v11_summary_collections
+        icon = NierikaIcons.BugReport,
+        textRes = R.string.release_notes_v111_changelog
     )
 )
 
@@ -86,7 +74,7 @@ fun WhatsNewDialog(
     val versionLabel = remember(context) {
         val raw = runCatching {
             context.packageManager.getPackageInfo(context.packageName, 0).versionName
-        }.getOrNull()?.takeIf { it.isNotBlank() } ?: "1.1.0"
+        }.getOrNull()?.takeIf { it.isNotBlank() } ?: "1.1.1"
         if (raw.startsWith("v", ignoreCase = true)) raw else "v$raw"
     }
 

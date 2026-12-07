@@ -22,7 +22,7 @@ interface AlbumRepository {
         tags: List<String> = emptyList()
     ): Long
 
-    suspend fun updateAlbumCover(albumId: Long, coverUri: String)
+    suspend fun updateAlbumCover(albumId: Long, coverUri: String?)
 
     suspend fun updateAlbum(
         albumId: Long,
@@ -46,6 +46,14 @@ interface AlbumRepository {
     suspend fun syncAlbumMedia(albumId: Long, mediaIds: List<Long>, coverUri: String? = null)
 
     suspend fun removeMediaFromAlbum(albumId: Long, mediaId: Long)
+
+    /**
+     * Retira multiples elementos de un album en una sola operacion y revalida su portada
+     * para evitar inconsistencias visuales o ciclos de emision innecesarios.
+     */
+    suspend fun removeMediaBatchFromAlbum(albumId: Long, mediaIds: List<Long>) {
+        mediaIds.forEach { removeMediaFromAlbum(albumId, it) }
+    }
 
     fun getTagsForAlbum(albumId: Long): Flow<List<String>>
 

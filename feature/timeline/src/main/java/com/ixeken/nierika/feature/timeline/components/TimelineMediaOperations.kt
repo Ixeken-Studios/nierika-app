@@ -44,9 +44,10 @@ fun rememberTimelineMediaOperations(
             if (pendingDeleteItems.isNotEmpty()) {
                 timelineViewModel.deletePermanentlyFromDb(pendingDeleteItems.map { it.id })
                 pendingDeleteItems = emptyList()
+            } else {
+                timelineViewModel.refreshSilent()
             }
             pendingDeleteOnAccepted?.invoke()
-            timelineViewModel.refreshSilent()
         } else {
             pendingDeleteItems = emptyList()
         }
@@ -79,9 +80,10 @@ fun rememberTimelineMediaOperations(
             if (pendingTrashItems.isNotEmpty()) {
                 timelineViewModel.moveToTrashBatch(pendingTrashItems)
                 pendingTrashItems = emptyList()
+            } else {
+                timelineViewModel.refreshSilent()
             }
             pendingTrashOnAccepted?.invoke()
-            timelineViewModel.refreshSilent()
         } else {
             pendingTrashItems = emptyList()
         }
@@ -114,9 +116,10 @@ fun rememberTimelineMediaOperations(
             if (pendingRestoreItems.isNotEmpty()) {
                 timelineViewModel.restoreBatch(pendingRestoreItems)
                 pendingRestoreItems = emptyList()
+            } else {
+                timelineViewModel.refreshSilent()
             }
             pendingRestoreOnAccepted?.invoke()
-            timelineViewModel.refreshSilent()
         } else {
             pendingRestoreItems = emptyList()
         }

@@ -80,7 +80,7 @@ fun AboutScreen(
     val installedVersionLabel = remember(context) {
         val raw = runCatching {
             context.packageManager.getPackageInfo(context.packageName, 0).versionName
-        }.getOrNull()?.takeIf { it.isNotBlank() } ?: "1.1.0"
+        }.getOrNull()?.takeIf { it.isNotBlank() } ?: "1.1.1"
         if (raw.startsWith("v", ignoreCase = true)) raw else "v$raw"
     }
 

@@ -72,13 +72,6 @@ data class TimelineUiState(
     val isSideSheetVisible: Boolean = false
 )
 
-private data class TimelineRefreshParams(
-    val filter: QuickFilter,
-    val sortOrder: SortOrder,
-    val permissionGranted: Boolean,
-    val refreshId: Long
-)
-
 /**
  * ViewModel principal de la pestaña Fotos (Library).
  * Conecta los casos de uso del dominio y MediaStore con la interfaz gráfica de Compose.
@@ -112,31 +105,27 @@ class TimelineViewModel @Inject constructor(
         initialValue = UserPreferences()
     )
 
-    private val _refreshTrigger = MutableStateFlow(0L)
     private val _pendingTrashIds = MutableStateFlow<Set<Long>>(emptySet())
     val pendingTrashIds: StateFlow<Set<Long>> = _pendingTrashIds.asStateFlow()
 
     @OptIn(ExperimentalCoroutinesApi::class)
-    val mediaPagingData: Flow<PagingData<MediaItem>> = combine(
-        _uiState.map { Triple(it.selectedFilter, it.selectedSortOrder, it.permissionGranted) }.distinctUntilChanged(),
-        _refreshTrigger
-    ) { (filter, sortOrder, permissionGranted), refreshId ->
-        TimelineRefreshParams(filter, sortOrder, permissionGranted, refreshId)
-    }.distinctUntilChanged()
-    .flatMapLatest { params ->
-        if (params.permissionGranted) {
-            getMediaTimelineUseCase(quickFilter = params.filter, sortOrder = params.sortOrder)
-        } else {
-            MutableStateFlow(PagingData.empty())
+    val mediaPagingData: Flow<PagingData<MediaItem>> = _uiState
+        .map { Triple(it.selectedFilter, it.selectedSortOrder, it.permissionGranted) }
+        .distinctUntilChanged()
+        .flatMapLatest { (filter, sortOrder, permissionGranted) ->
+            if (permissionGranted) {
+                getMediaTimelineUseCase(quickFilter = filter, sortOrder = sortOrder)
+            } else {
+                MutableStateFlow(PagingData.empty())
+            }
         }
-    }.cachedIn(viewModelScope)
+        .cachedIn(viewModelScope)
 
     @OptIn(ExperimentalCoroutinesApi::class)
     val mediaCounts: StateFlow<TimelineMediaCounts> = combine(
         _uiState.map { it.selectedFilter }.distinctUntilChanged(),
-        _uiState.map { it.permissionGranted }.distinctUntilChanged(),
-        _refreshTrigger
-    ) { filter, permissionGranted, _ ->
+        _uiState.map { it.permissionGranted }.distinctUntilChanged()
+    ) { filter, permissionGranted ->
         Pair(filter, permissionGranted)
     }.flatMapLatest { (filter, permissionGranted) ->
         if (permissionGranted) {
@@ -224,7 +213,7 @@ class TimelineViewModel @Inject constructor(
     }
 
     fun refreshSilent() {
-        _refreshTrigger.value = System.currentTimeMillis()
+        mediaRepository.notifyMediaChanged()
     }
 
     fun moveToTrashBatch(items: List<MediaItem>) {
@@ -235,7 +224,6 @@ class TimelineViewModel @Inject constructor(
                 mediaIds = items.map { it.id },
                 uris = items.map { it.uri }
             )
-            refreshSilent()
         }
     }
 
@@ -244,7 +232,6 @@ class TimelineViewModel @Inject constructor(
         _pendingTrashIds.update { it + ids }
         viewModelScope.launch {
             mediaRepository.restoreBatch(items.map { it.id })
-            refreshSilent()
         }
     }
 
@@ -253,7 +240,6 @@ class TimelineViewModel @Inject constructor(
         _pendingTrashIds.update { it + ids }
         viewModelScope.launch {
             mediaRepository.deletePermanentlyBatch(mediaIds)
-            refreshSilent()
         }
     }
 

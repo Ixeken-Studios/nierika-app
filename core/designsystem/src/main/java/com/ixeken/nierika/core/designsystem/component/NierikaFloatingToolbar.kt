@@ -145,6 +145,7 @@ fun NierikaConnectedToolbarButton(
     isLeading: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    enabled: Boolean = true,
     containerColor: Color = MaterialTheme.tokens.colors.surfaceContainerHighest,
     contentColor: Color = MaterialTheme.tokens.colors.onSurface
 ) {
@@ -193,7 +194,8 @@ fun NierikaConnectedToolbarButton(
                 .clip(shape)
                 .clickable(
                     interactionSource = interactionSource,
-                    indication = ripple(),
+                    indication = if (enabled) ripple() else null,
+                    enabled = enabled,
                     role = Role.Button,
                     onClick = onClick
                 )

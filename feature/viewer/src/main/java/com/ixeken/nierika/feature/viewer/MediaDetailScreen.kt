@@ -77,7 +77,10 @@ fun MediaDetailScreen(
     cellMorphProgressProvider: () -> Float = { 0f },
     modifier: Modifier = Modifier
 ) {
-    if (items.isEmpty()) return
+    if (items.isEmpty()) {
+        LaunchedEffect(Unit) { onBackClick() }
+        return
+    }
 
     val locallyDismissedIds = remember { mutableStateListOf<Long>() }
     val activeItems = remember(items, locallyDismissedIds.toList()) {

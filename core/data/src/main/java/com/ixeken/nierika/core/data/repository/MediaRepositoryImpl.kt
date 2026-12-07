@@ -21,12 +21,17 @@ import com.ixeken.nierika.core.domain.repository.MediaRepository
 import com.ixeken.nierika.core.mediastore.MediaStoreFetcher
 import com.ixeken.nierika.core.mediastore.RawMediaItem
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
@@ -84,11 +89,20 @@ class MediaRepositoryImpl @Inject constructor(
     private val albumDao: AlbumDao
 ) : MediaRepository {
 
+    private val _mediaRevision = MutableStateFlow(0L)
+
+    override fun observeMediaRevision(): Flow<Long> = _mediaRevision.asStateFlow()
+
+    override fun notifyMediaChanged() {
+        _mediaRevision.update { it + 1L }
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
     override fun getMediaPaged(
         quickFilter: QuickFilter,
         sortOrder: SortOrder
-    ): Flow<PagingData<MediaItem>> {
-        return Pager(
+    ): Flow<PagingData<MediaItem>> = _mediaRevision.flatMapLatest {
+        Pager(
             config = PagingConfig(
                 pageSize = 5000,
                 initialLoadSize = 5000,
@@ -131,7 +145,8 @@ class MediaRepositoryImpl @Inject constructor(
         }
     }
 
-    override fun getMediaForCategory(quickFilter: QuickFilter): Flow<List<MediaItem>> = flow {
+    @OptIn(ExperimentalCoroutinesApi::class)
+    override fun getMediaForCategory(quickFilter: QuickFilter): Flow<List<MediaItem>> = _mediaRevision.flatMapLatest {
         val rawList = fetcher.fetchAllMedia()
         combine(
             tagDao.getAllMediaTags(),
@@ -141,7 +156,7 @@ class MediaRepositoryImpl @Inject constructor(
             val metadataMap = allMetadata.associateBy { it.mediaId }
             val assignedSet = assignedIds.toSet()
             val tagsByMediaId = allTags.groupBy({ it.mediaId }, { it.tag })
-            val mapped = rawList.map { raw ->
+            rawList.map { raw ->
                 val metadata = metadataMap[raw.id]
                 val tags = tagsByMediaId[raw.id] ?: emptyList()
                 MediaItem(
@@ -179,9 +194,6 @@ class MediaRepositoryImpl @Inject constructor(
                     filtered
                 }
             }
-            mapped
-        }.collect { mapped ->
-            emit(mapped)
         }
     }.flowOn(Dispatchers.IO)
 
@@ -189,7 +201,8 @@ class MediaRepositoryImpl @Inject constructor(
         return getMediaForCategory(QuickFilter.ALL)
     }
 
-    override fun getTrashMedia(): Flow<List<MediaItem>> = flow {
+    @OptIn(ExperimentalCoroutinesApi::class)
+    override fun getTrashMedia(): Flow<List<MediaItem>> = _mediaRevision.flatMapLatest {
         combine(
             metadataDao.getTrashItems(),
             tagDao.getAllMediaTags()
@@ -249,7 +262,7 @@ class MediaRepositoryImpl @Inject constructor(
                     )
                 }.sortedByDescending { it.effectiveTrashedAtMillis }
             }
-        }.collect { emit(it) }
+        }
     }.flowOn(Dispatchers.IO)
 
     override suspend fun toggleFavorite(mediaId: Long, isFavorite: Boolean) {
@@ -287,6 +300,7 @@ class MediaRepositoryImpl @Inject constructor(
                 )
             )
         }
+        notifyMediaChanged()
     }
 
     override suspend fun moveToTrashBatch(mediaIds: List<Long>, uris: List<String>) = withContext(Dispatchers.IO) {
@@ -313,15 +327,20 @@ class MediaRepositoryImpl @Inject constructor(
             )
         }
         metadataDao.upsertMetadataList(entities)
+        notifyMediaChanged()
     }
 
     override suspend fun restoreFromTrash(mediaId: Long) = withContext(Dispatchers.IO) {
         metadataDao.updateTrashStatus(mediaId, isTrash = false, trashedAtMillis = null)
+        notifyMediaChanged()
     }
 
     override suspend fun restoreBatch(mediaIds: List<Long>) = withContext(Dispatchers.IO) {
         if (mediaIds.isEmpty()) return@withContext
-        metadataDao.restoreBatch(mediaIds)
+        mediaIds.distinct().chunked(500).forEach { chunk ->
+            metadataDao.restoreBatch(chunk)
+        }
+        notifyMediaChanged()
     }
 
     override suspend fun deletePermanently(mediaId: Long, uriString: String?) = withContext(Dispatchers.IO) {
@@ -332,12 +351,15 @@ class MediaRepositoryImpl @Inject constructor(
                 fetcher.deleteMediaPermanently(uriString)
             } catch (_: Exception) {}
         }
+        notifyMediaChanged()
     }
 
     override suspend fun deletePermanentlyBatch(mediaIds: List<Long>, uris: List<String?>) = withContext(Dispatchers.IO) {
         if (mediaIds.isEmpty()) return@withContext
-        metadataDao.deleteMetadataBatch(mediaIds)
-        albumDao.deleteCrossRefsForMediaBatch(mediaIds)
+        mediaIds.distinct().chunked(500).forEach { chunk ->
+            metadataDao.deleteMetadataBatch(chunk)
+            albumDao.deleteCrossRefsForMediaBatch(chunk)
+        }
         uris.filterNotNull().forEach { uri ->
             if (uri.isNotEmpty()) {
                 try {
@@ -345,6 +367,7 @@ class MediaRepositoryImpl @Inject constructor(
                 } catch (_: Exception) {}
             }
         }
+        notifyMediaChanged()
     }
 
     override suspend fun emptyTrash() = withContext(Dispatchers.IO) {
@@ -360,16 +383,23 @@ class MediaRepositoryImpl @Inject constructor(
         }
         metadataDao.emptyTrash()
         if (mediaIds.isNotEmpty()) {
-            albumDao.deleteCrossRefsForMediaBatch(mediaIds)
+            mediaIds.distinct().chunked(500).forEach { chunk ->
+                albumDao.deleteCrossRefsForMediaBatch(chunk)
+            }
         }
+        notifyMediaChanged()
     }
 
     override suspend fun duplicateMedia(mediaItem: MediaItem): String? {
-        return fetcher.duplicateMedia(
+        val newUri = fetcher.duplicateMedia(
             uriString = mediaItem.uri,
             displayName = mediaItem.displayName,
             mimeType = mediaItem.mimeType
         )
+        if (newUri != null) {
+            notifyMediaChanged()
+        }
+        return newUri
     }
 
     override fun getTagsForMedia(mediaId: Long): Flow<List<String>> {

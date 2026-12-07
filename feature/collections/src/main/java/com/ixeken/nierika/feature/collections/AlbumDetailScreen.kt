@@ -75,12 +75,14 @@ fun AlbumDetailScreen(
     val haptic = LocalHapticFeedback.current
     val context = LocalContext.current
 
-    val rawAlbumPhotos by viewModel.getMediaForAlbum(album.id).collectAsStateWithLifecycle(initialValue = emptyList())
+    val albumMediaFlow = remember(album.id) { viewModel.getMediaForAlbum(album.id) }
+    val rawAlbumPhotos by albumMediaFlow.collectAsStateWithLifecycle(initialValue = emptyList())
     val pendingTrashIds by viewModel.pendingTrashIds.collectAsStateWithLifecycle()
     val albumPhotos = remember(rawAlbumPhotos, pendingTrashIds) {
         if (pendingTrashIds.isEmpty()) rawAlbumPhotos else rawAlbumPhotos.filter { it.id !in pendingTrashIds }
     }
-    val currentAlbumState by viewModel.getAlbumById(album.id).collectAsStateWithLifecycle(initialValue = album)
+    val albumByIdFlow = remember(album.id) { viewModel.getAlbumById(album.id) }
+    val currentAlbumState by albumByIdFlow.collectAsStateWithLifecycle(initialValue = album)
     val activeAlbum = currentAlbumState ?: album
 
     val userPreferences by viewModel.userPreferences.collectAsStateWithLifecycle()
@@ -102,9 +104,10 @@ fun AlbumDetailScreen(
             if (pendingTrashItems.isNotEmpty()) {
                 viewModel.moveToTrashBatch(pendingTrashItems)
                 pendingTrashItems = emptyList()
+            } else {
+                viewModel.refreshSilent()
             }
             pendingTrashOnAccepted?.invoke()
-            viewModel.refreshSilent()
         } else {
             pendingTrashItems = emptyList()
         }
@@ -216,7 +219,11 @@ fun AlbumDetailScreen(
         }
     })
 
-    LaunchedEffect(displayedPhotos.isEmpty()) {
+    LaunchedEffect(displayedPhotos) {
+        if (selectedMediaIds.isNotEmpty()) {
+            val validIds = displayedPhotos.mapTo(HashSet(displayedPhotos.size)) { it.id }
+            selectedMediaIds.removeAll { it !in validIds }
+        }
         if (displayedPhotos.isEmpty() && selectedMediaIndex != null) {
             selectedMediaIndex = null
             selectedMediaId = null
@@ -300,6 +307,7 @@ fun AlbumDetailScreen(
             AlbumDetailBottomBar(
                 isSelectionModeActive = isSelectionModeActive,
                 isViewerActive = selectedMediaIndex != null,
+                hasPhotos = displayedPhotos.isNotEmpty(),
                 isToolbarVisible = scrollVisibility.isVisible,
                 selectedPhotosList = selectedPhotosList,
                 allSelectedAreFavorites = allSelectedAreFavorites,

@@ -30,7 +30,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -60,22 +59,18 @@ class CollectionsViewModel @Inject constructor(
         initialValue = UserPreferences()
     )
 
-    private val _refreshTrigger = MutableStateFlow(0L)
-
-    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
-    val trashMedia: StateFlow<List<MediaItem>> = _refreshTrigger.flatMapLatest {
-        mediaRepository.getTrashMedia()
-    }.stateIn(
-        scope = viewModelScope,
-        started = SharingStarted.WhileSubscribed(5000),
-        initialValue = emptyList()
-    )
+    val trashMedia: StateFlow<List<MediaItem>> = mediaRepository.getTrashMedia()
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = emptyList()
+        )
 
     private val _pendingTrashIds = MutableStateFlow<Set<Long>>(emptySet())
     val pendingTrashIds: StateFlow<Set<Long>> = _pendingTrashIds.asStateFlow()
 
     fun refreshSilent() {
-        _refreshTrigger.value = System.currentTimeMillis()
+        mediaRepository.notifyMediaChanged()
     }
 
     private var exportJob: Job? = null
@@ -211,7 +206,7 @@ class CollectionsViewModel @Inject constructor(
     ) {
         viewModelScope.launch {
             val oldestItem = items.minByOrNull { it.dateTakenMillis.takeIf { d -> d > 0 } ?: it.dateModifiedMillis }
-            val firstCover = album.coverUri ?: oldestItem?.uri
+            val firstCover = album.coverUri?.takeIf { it.isNotBlank() } ?: oldestItem?.uri
             val result = albumRepository.addMediaBatchToAlbum(
                 albumId = album.id,
                 mediaIds = items.map { it.id },
@@ -274,41 +269,33 @@ class CollectionsViewModel @Inject constructor(
     fun onEmptyTrash() {
         viewModelScope.launch {
             mediaRepository.emptyTrash()
-            refreshSilent()
         }
     }
 
     fun onToggleFavorite(mediaId: Long, isFavorite: Boolean) {
         viewModelScope.launch {
             mediaRepository.toggleFavorite(mediaId, isFavorite)
-            refreshSilent()
         }
     }
 
     fun onRestoreBatch(items: List<MediaItem>) {
+        if (items.isEmpty()) return
         viewModelScope.launch {
-            items.forEach { item ->
-                mediaRepository.restoreFromTrash(item.id)
-            }
-            refreshSilent()
+            mediaRepository.restoreBatch(items.map { it.id })
         }
     }
 
     fun deletePermanentlyFromDb(mediaIds: List<Long>) {
+        if (mediaIds.isEmpty()) return
         viewModelScope.launch {
-            mediaIds.forEach { id ->
-                mediaRepository.deletePermanently(id)
-            }
-            refreshSilent()
+            mediaRepository.deletePermanentlyBatch(mediaIds)
         }
     }
 
     fun onRemoveMediaBatchFromAlbum(album: com.ixeken.nierika.core.domain.model.Album, items: List<MediaItem>) {
+        if (items.isEmpty()) return
         viewModelScope.launch {
-            items.forEach { item ->
-                albumRepository.removeMediaFromAlbum(album.id, item.id)
-            }
-            refreshSilent()
+            albumRepository.removeMediaBatchFromAlbum(album.id, items.map { it.id })
         }
     }
 
@@ -326,7 +313,6 @@ class CollectionsViewModel @Inject constructor(
                 mediaIds = items.map { it.id },
                 uris = items.map { it.uri }
             )
-            refreshSilent()
         }
     }
 
@@ -338,7 +324,6 @@ class CollectionsViewModel @Inject constructor(
                 mediaIds = items.map { it.id },
                 uris = items.map { it.uri }
             )
-            refreshSilent()
         }
     }
 

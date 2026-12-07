@@ -463,7 +463,7 @@
     <string name="location_bottom">Bottom</string>
 
     <!-- About Strings -->
-    <string name="about_version">v1.1.0</string>
+    <string name="about_version">v1.1.1</string>
     <string name="about_section_information">Information</string>
     <string name="about_view_source_code_title">View source code</string>
     <string name="about_release_notes_title">Release notes</string>
@@ -515,8 +515,11 @@
     <string name="release_notes_feature_vault_desc">Private isolated sandbox to securely lock photos and videos with PIN and biometric protection.</string>
     <string name="release_notes_feature_canvas_title">Canvas Expansion &amp; Editing</string>
     <string name="release_notes_feature_canvas_desc">Expand photo canvas to larger aspect ratios with blurred or solid borders, plus a full suite of photo and video editing tools.</string>
+    <string name="release_notes_v111_header">Version 1.1.1</string>
+    <string name="release_notes_v111_tag">Latest</string>
+    <string name="release_notes_v111_changelog">squashed some bugs and added fallbacks</string>
     <string name="release_notes_v11_header">Version 1.1</string>
-    <string name="release_notes_v11_tag">Latest</string>
+    <string name="release_notes_v11_tag">v1.1.0</string>
     <string name="release_notes_v11_grid_title">Grid layouts and grouping</string>
     <string name="release_notes_v11_grid_desc">Choose between 3x3, 4x4, 5x5, or Comfortable layouts, with independent date grouping by day, week, month, or year.</string>
     <string name="release_notes_v11_palette_title">New palette styles</string>

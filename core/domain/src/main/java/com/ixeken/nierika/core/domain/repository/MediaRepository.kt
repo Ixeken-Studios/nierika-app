@@ -5,11 +5,24 @@ import com.ixeken.nierika.core.domain.model.MediaItem
 import com.ixeken.nierika.core.domain.model.QuickFilter
 import com.ixeken.nierika.core.domain.model.SortOrder
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
 
 /**
  * Contrato de repositorio para la consulta y gestión de elementos multimedia.
  */
 interface MediaRepository {
+    /**
+     * Flujo monotonico que emite una nueva revision cuando cambia el catalogo multimedia
+     * para sincronizar Timeline, selectores de albumes, boveda y busqueda desde una sola fuente.
+     */
+    fun observeMediaRevision(): Flow<Long> = flowOf(0L)
+
+    /**
+     * Incrementa la revision global de medios para invalidar paginadores y listas activas
+     * tras mutaciones locales o cambios detectados al volver a primer plano.
+     */
+    fun notifyMediaChanged() {}
+
     fun getMediaPaged(
         quickFilter: QuickFilter = QuickFilter.ALL,
         sortOrder: SortOrder = SortOrder.DESCENDING

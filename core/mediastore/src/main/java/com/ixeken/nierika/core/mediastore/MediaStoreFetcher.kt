@@ -92,33 +92,38 @@ class MediaStoreFetcher(private val context: Context) {
             }
         }.joinToString(" AND ")
 
-        val cursor = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val queryArgs = Bundle().apply {
-                putInt(ContentResolver.QUERY_ARG_LIMIT, limit)
-                putInt(ContentResolver.QUERY_ARG_OFFSET, offset)
-                putString(
-                    ContentResolver.QUERY_ARG_SQL_SORT_ORDER,
-                    sortSql
+        val cursor = try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                val queryArgs = Bundle().apply {
+                    putInt(ContentResolver.QUERY_ARG_LIMIT, limit)
+                    putInt(ContentResolver.QUERY_ARG_OFFSET, offset)
+                    putString(
+                        ContentResolver.QUERY_ARG_SQL_SORT_ORDER,
+                        sortSql
+                    )
+                    putString(
+                        ContentResolver.QUERY_ARG_SQL_SELECTION,
+                        baseSelection
+                    )
+                }
+                context.contentResolver.query(
+                    MediaStore.Files.getContentUri("external"),
+                    projection,
+                    queryArgs,
+                    null
                 )
-                putString(
-                    ContentResolver.QUERY_ARG_SQL_SELECTION,
-                    baseSelection
+            } else {
+                context.contentResolver.query(
+                    MediaStore.Files.getContentUri("external"),
+                    projection,
+                    baseSelection,
+                    null,
+                    "$sortSql LIMIT $limit OFFSET $offset"
                 )
             }
-            context.contentResolver.query(
-                MediaStore.Files.getContentUri("external"),
-                projection,
-                queryArgs,
-                null
-            )
-        } else {
-            context.contentResolver.query(
-                MediaStore.Files.getContentUri("external"),
-                projection,
-                baseSelection,
-                null,
-                "$sortSql LIMIT $limit OFFSET $offset"
-            )
+        } catch (e: Exception) {
+            Log.e("MediaStoreFetcher", "Error al consultar MediaStore: ${e.message}", e)
+            null
         }
 
         cursor?.use { c ->
@@ -233,41 +238,50 @@ class MediaStoreFetcher(private val context: Context) {
             }
         }.joinToString(" AND ")
 
-        val cursor = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            val queryArgs = Bundle().apply {
-                putInt(ContentResolver.QUERY_ARG_LIMIT, limit)
-                putInt(ContentResolver.QUERY_ARG_OFFSET, offset)
-                putString(ContentResolver.QUERY_ARG_SQL_SORT_ORDER, sortSql)
-                putString(ContentResolver.QUERY_ARG_SQL_SELECTION, baseSelection)
-                putInt(MediaStore.QUERY_ARG_MATCH_TRASHED, MediaStore.MATCH_ONLY)
+        val cursor = try {
+            when {
+                Build.VERSION.SDK_INT >= Build.VERSION_CODES.R -> {
+                    val queryArgs = Bundle().apply {
+                        putInt(ContentResolver.QUERY_ARG_LIMIT, limit)
+                        putInt(ContentResolver.QUERY_ARG_OFFSET, offset)
+                        putString(ContentResolver.QUERY_ARG_SQL_SORT_ORDER, sortSql)
+                        putString(ContentResolver.QUERY_ARG_SQL_SELECTION, baseSelection)
+                        putInt(MediaStore.QUERY_ARG_MATCH_TRASHED, MediaStore.MATCH_ONLY)
+                    }
+                    context.contentResolver.query(
+                        MediaStore.Files.getContentUri("external"),
+                        projection,
+                        queryArgs,
+                        null
+                    )
+                }
+                Build.VERSION.SDK_INT >= Build.VERSION_CODES.O -> {
+                    val queryArgs = Bundle().apply {
+                        putInt(ContentResolver.QUERY_ARG_LIMIT, limit)
+                        putInt(ContentResolver.QUERY_ARG_OFFSET, offset)
+                        putString(ContentResolver.QUERY_ARG_SQL_SORT_ORDER, sortSql)
+                        putString(ContentResolver.QUERY_ARG_SQL_SELECTION, baseSelection)
+                    }
+                    context.contentResolver.query(
+                        MediaStore.Files.getContentUri("external"),
+                        projection,
+                        queryArgs,
+                        null
+                    )
+                }
+                else -> {
+                    context.contentResolver.query(
+                        MediaStore.Files.getContentUri("external"),
+                        projection,
+                        baseSelection,
+                        null,
+                        "$sortSql LIMIT $limit OFFSET $offset"
+                    )
+                }
             }
-            context.contentResolver.query(
-                MediaStore.Files.getContentUri("external"),
-                projection,
-                queryArgs,
-                null
-            )
-        } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val queryArgs = Bundle().apply {
-                putInt(ContentResolver.QUERY_ARG_LIMIT, limit)
-                putInt(ContentResolver.QUERY_ARG_OFFSET, offset)
-                putString(ContentResolver.QUERY_ARG_SQL_SORT_ORDER, sortSql)
-                putString(ContentResolver.QUERY_ARG_SQL_SELECTION, baseSelection)
-            }
-            context.contentResolver.query(
-                MediaStore.Files.getContentUri("external"),
-                projection,
-                queryArgs,
-                null
-            )
-        } else {
-            context.contentResolver.query(
-                MediaStore.Files.getContentUri("external"),
-                projection,
-                baseSelection,
-                null,
-                "$sortSql LIMIT $limit OFFSET $offset"
-            )
+        } catch (e: Exception) {
+            Log.e("MediaStoreFetcher", "Error al consultar papelera en MediaStore: ${e.message}", e)
+            null
         }
 
         cursor?.use { c ->
@@ -462,6 +476,8 @@ class MediaStoreFetcher(private val context: Context) {
 
     /**
      * Consulta una lista de elementos multimedia específicos a partir de sus IDs.
+     * Fragmenta las consultas en bloques de 500 elementos para no exceder el limite
+     * de variables SQLite y protege la lectura frente a errores transitorios de MediaStore.
      */
     suspend fun fetchMediaByIds(ids: List<Long>): List<RawMediaItem> = withContext(Dispatchers.IO) {
         if (ids.isEmpty()) return@withContext emptyList()
@@ -481,79 +497,86 @@ class MediaStoreFetcher(private val context: Context) {
             MediaStore.Files.FileColumns.DURATION
         )
 
-        val inClause = ids.joinToString(",") { "?" }
-        val selection = buildList {
-            add("${MediaStore.Files.FileColumns._ID} IN ($inClause)")
-            add("${MediaStore.MediaColumns.SIZE} > 0")
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                add("${MediaStore.MediaColumns.IS_PENDING} = 0")
-            }
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                add("${MediaStore.MediaColumns.IS_TRASHED} = 0")
-            }
-        }.joinToString(" AND ")
-        val selectionArgs = ids.map { it.toString() }.toTypedArray()
-
-        val cursor = context.contentResolver.query(
-            MediaStore.Files.getContentUri("external"),
-            projection,
-            selection,
-            selectionArgs,
-            "${MediaStore.Files.FileColumns.DATE_TAKEN} DESC, ${MediaStore.Files.FileColumns.DATE_MODIFIED} DESC"
-        )
-
-        cursor?.use { c ->
-            val idColumn = c.getColumnIndexOrThrow(MediaStore.Files.FileColumns._ID)
-            val nameColumn = c.getColumnIndexOrThrow(MediaStore.Files.FileColumns.DISPLAY_NAME)
-            val mimeColumn = c.getColumnIndexOrThrow(MediaStore.Files.FileColumns.MIME_TYPE)
-            val dateTakenColumn = c.getColumnIndexOrThrow(MediaStore.Files.FileColumns.DATE_TAKEN)
-            val dateModifiedColumn = c.getColumnIndexOrThrow(MediaStore.Files.FileColumns.DATE_MODIFIED)
-            val sizeColumn = c.getColumnIndexOrThrow(MediaStore.Files.FileColumns.SIZE)
-            val widthColumn = c.getColumnIndexOrThrow(MediaStore.Files.FileColumns.WIDTH)
-            val heightColumn = c.getColumnIndexOrThrow(MediaStore.Files.FileColumns.HEIGHT)
-            val mediaTypeColumn = c.getColumnIndexOrThrow(MediaStore.Files.FileColumns.MEDIA_TYPE)
-            val bucketColumn = c.getColumnIndexOrThrow(MediaStore.Files.FileColumns.BUCKET_DISPLAY_NAME)
-            val durationColumn = c.getColumnIndex(MediaStore.Files.FileColumns.DURATION)
-
-            while (c.moveToNext()) {
-                val id = c.getLong(idColumn)
-                val mediaType = c.getInt(mediaTypeColumn)
-
-                val baseUri = if (mediaType == MediaStore.Files.FileColumns.MEDIA_TYPE_VIDEO) {
-                    MediaStore.Video.Media.EXTERNAL_CONTENT_URI
-                } else {
-                    MediaStore.Images.Media.EXTERNAL_CONTENT_URI
+        ids.distinct().chunked(500).forEach { chunk ->
+            val inClause = chunk.joinToString(",") { "?" }
+            val selection = buildList {
+                add("${MediaStore.Files.FileColumns._ID} IN ($inClause)")
+                add("${MediaStore.MediaColumns.SIZE} > 0")
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    add("${MediaStore.MediaColumns.IS_PENDING} = 0")
                 }
-
-                val contentUri = ContentUris.withAppendedId(baseUri, id).toString()
-
-                val rawDateTaken = c.getLong(dateTakenColumn)
-                val rawDateModified = c.getLong(dateModifiedColumn) * 1000L
-                val finalDateTaken = if (rawDateTaken > 0) rawDateTaken else rawDateModified
-
-                val rawMimeType = c.getString(mimeColumn) ?: ""
-                val finalMimeType = when {
-                    rawMimeType.isNotEmpty() -> rawMimeType
-                    mediaType == MediaStore.Files.FileColumns.MEDIA_TYPE_VIDEO -> "video/mp4"
-                    else -> "image/jpeg"
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                    add("${MediaStore.MediaColumns.IS_TRASHED} = 0")
                 }
-                val durationMillis = if (durationColumn != -1) c.getLong(durationColumn) else 0L
+            }.joinToString(" AND ")
+            val selectionArgs = chunk.map { it.toString() }.toTypedArray()
 
-                mediaList.add(
-                    RawMediaItem(
-                        id = id,
-                        uriString = contentUri,
-                        displayName = c.getString(nameColumn) ?: "Media_$id",
-                        mimeType = finalMimeType,
-                        dateTakenMillis = finalDateTaken,
-                        dateModifiedMillis = rawDateModified,
-                        sizeBytes = c.getLong(sizeColumn),
-                        width = c.getInt(widthColumn),
-                        height = c.getInt(heightColumn),
-                        bucketName = c.getString(bucketColumn),
-                        durationMillis = durationMillis
-                    )
+            val cursor = try {
+                context.contentResolver.query(
+                    MediaStore.Files.getContentUri("external"),
+                    projection,
+                    selection,
+                    selectionArgs,
+                    "${MediaStore.Files.FileColumns.DATE_TAKEN} DESC, ${MediaStore.Files.FileColumns.DATE_MODIFIED} DESC"
                 )
+            } catch (e: Exception) {
+                Log.e("MediaStoreFetcher", "Error al consultar IDs en MediaStore: ${e.message}", e)
+                null
+            }
+
+            cursor?.use { c ->
+                val idColumn = c.getColumnIndexOrThrow(MediaStore.Files.FileColumns._ID)
+                val nameColumn = c.getColumnIndexOrThrow(MediaStore.Files.FileColumns.DISPLAY_NAME)
+                val mimeColumn = c.getColumnIndexOrThrow(MediaStore.Files.FileColumns.MIME_TYPE)
+                val dateTakenColumn = c.getColumnIndexOrThrow(MediaStore.Files.FileColumns.DATE_TAKEN)
+                val dateModifiedColumn = c.getColumnIndexOrThrow(MediaStore.Files.FileColumns.DATE_MODIFIED)
+                val sizeColumn = c.getColumnIndexOrThrow(MediaStore.Files.FileColumns.SIZE)
+                val widthColumn = c.getColumnIndexOrThrow(MediaStore.Files.FileColumns.WIDTH)
+                val heightColumn = c.getColumnIndexOrThrow(MediaStore.Files.FileColumns.HEIGHT)
+                val mediaTypeColumn = c.getColumnIndexOrThrow(MediaStore.Files.FileColumns.MEDIA_TYPE)
+                val bucketColumn = c.getColumnIndexOrThrow(MediaStore.Files.FileColumns.BUCKET_DISPLAY_NAME)
+                val durationColumn = c.getColumnIndex(MediaStore.Files.FileColumns.DURATION)
+
+                while (c.moveToNext()) {
+                    val id = c.getLong(idColumn)
+                    val mediaType = c.getInt(mediaTypeColumn)
+
+                    val baseUri = if (mediaType == MediaStore.Files.FileColumns.MEDIA_TYPE_VIDEO) {
+                        MediaStore.Video.Media.EXTERNAL_CONTENT_URI
+                    } else {
+                        MediaStore.Images.Media.EXTERNAL_CONTENT_URI
+                    }
+
+                    val contentUri = ContentUris.withAppendedId(baseUri, id).toString()
+
+                    val rawDateTaken = c.getLong(dateTakenColumn)
+                    val rawDateModified = c.getLong(dateModifiedColumn) * 1000L
+                    val finalDateTaken = if (rawDateTaken > 0) rawDateTaken else rawDateModified
+
+                    val rawMimeType = c.getString(mimeColumn) ?: ""
+                    val finalMimeType = when {
+                        rawMimeType.isNotEmpty() -> rawMimeType
+                        mediaType == MediaStore.Files.FileColumns.MEDIA_TYPE_VIDEO -> "video/mp4"
+                        else -> "image/jpeg"
+                    }
+                    val durationMillis = if (durationColumn != -1) c.getLong(durationColumn) else 0L
+
+                    mediaList.add(
+                        RawMediaItem(
+                            id = id,
+                            uriString = contentUri,
+                            displayName = c.getString(nameColumn) ?: "Media_$id",
+                            mimeType = finalMimeType,
+                            dateTakenMillis = finalDateTaken,
+                            dateModifiedMillis = rawDateModified,
+                            sizeBytes = c.getLong(sizeColumn),
+                            width = c.getInt(widthColumn),
+                            height = c.getInt(heightColumn),
+                            bucketName = c.getString(bucketColumn),
+                            durationMillis = durationMillis
+                        )
+                    )
+                }
             }
         }
         mediaList

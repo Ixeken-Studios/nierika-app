@@ -487,7 +487,7 @@
     <string name="location_bottom">Abajo</string>
 
     <!-- Acerca de -->
-    <string name="about_version">v1.1.0</string>
+    <string name="about_version">v1.1.1</string>
     <string name="about_section_information">Información</string>
     <string name="about_view_source_code_title">Ver código fuente</string>
     <string name="about_release_notes_title">Notas de la versión</string>
@@ -539,8 +539,11 @@
     <string name="release_notes_feature_vault_desc">Espacio privado y protegido para ocultar fotos y videos con PIN y autenticación biométrica.</string>
     <string name="release_notes_feature_canvas_title">Expansión de Lienzo y Edición</string>
     <string name="release_notes_feature_canvas_desc">Expande el lienzo de tus fotos a otras proporciones con bordes desenfocados o de color, junto a un completo set de edición.</string>
+    <string name="release_notes_v111_header">Versión 1.1.1</string>
+    <string name="release_notes_v111_tag">Más reciente</string>
+    <string name="release_notes_v111_changelog">squashed some bugs and added fallbacks</string>
     <string name="release_notes_v11_header">Versión 1.1</string>
-    <string name="release_notes_v11_tag">Más reciente</string>
+    <string name="release_notes_v11_tag">v1.1.0</string>
     <string name="release_notes_v11_grid_title">Diseños de retícula y agrupación</string>
     <string name="release_notes_v11_grid_desc">Elige entre densidades de 3x3, 4x4, 5x5 o Comfy, con agrupamiento temporal independiente por día, semana, mes o año.</string>
     <string name="release_notes_v11_palette_title">Nuevos estilos de paleta</string>

@@ -143,23 +143,27 @@ fun AlbumDetailOverlays(
     // Retención del último estado válido durante la transición espacial de salida del visor
     var displayedMediaIndex by remember { mutableStateOf<Int?>(null) }
     var displayedMediaId by remember { mutableStateOf<Long?>(null) }
-    if (selectedMediaIndex != null) {
+    var displayedViewerItems by remember { mutableStateOf<List<MediaItem>>(emptyList()) }
+    if (selectedMediaIndex != null && displayedPhotos.isNotEmpty()) {
         displayedMediaIndex = selectedMediaIndex
         displayedMediaId = selectedMediaId
+        displayedViewerItems = displayedPhotos
     }
 
+    val viewerItems = displayedViewerItems.ifEmpty { displayedPhotos }
+
     // Cálculo del índice resuelto para el visor inmersivo
-    val resolvedViewerIndex = remember(displayedPhotos, displayedMediaId, displayedMediaIndex) {
+    val resolvedViewerIndex = remember(viewerItems, displayedMediaId, displayedMediaIndex) {
         if (displayedMediaId != null) {
-            val found = displayedPhotos.indexOfFirst { it.id == displayedMediaId }
+            val found = viewerItems.indexOfFirst { it.id == displayedMediaId }
             if (found != -1) found else (displayedMediaIndex ?: 0)
         } else {
             (displayedMediaIndex ?: 0)
-        }.coerceIn(0, displayedPhotos.lastIndex.coerceAtLeast(0))
+        }.coerceIn(0, viewerItems.lastIndex.coerceAtLeast(0))
     }
 
     val isViewerVisible = selectedMediaIndex != null && displayedPhotos.isNotEmpty()
-    val activeViewerKey = displayedPhotos.getOrNull(resolvedViewerIndex)?.uri
+    val activeViewerKey = viewerItems.getOrNull(resolvedViewerIndex)?.uri
     val configuration = androidx.compose.ui.platform.LocalConfiguration.current
     val isWideScreen = configuration.screenWidthDp >= 600
     val columnsCount = layoutMode.resolveColumns(isWideScreen)
@@ -179,7 +183,7 @@ fun AlbumDetailOverlays(
     ) {
         val morphProgress = rememberMediaCellMorphProgress()
         MediaDetailScreen(
-            items = displayedPhotos,
+            items = viewerItems,
             initialIndex = resolvedViewerIndex,
             isTransitionRunning = transition.isRunning,
             isPlaybackPaused = !isViewerVisible || isCreateNewAlbumFromViewerVisible || isAddPhotosVisible || isEditFormVisible,
