@@ -575,6 +575,7 @@ private abstract class BaseDragSelectNode(
 
                 var isDragSelecting = false
                 var lastHitId: Long = -1L
+                var lastEmittedSelection: List<Long> = snapshotAtDown
 
                 try {
                     while (true) {
@@ -620,22 +621,26 @@ private abstract class BaseDragSelectNode(
                                 latestPointerPosition = pos
                                 val initialHit = hitTestMediaId(pos, strictBounds = false) ?: anchorId
                                 lastHitId = initialHit
-                                applyRangeAndNotify(
+                                // Sincroniza con la seleccion viva por si onLongClick ya conmuto la celda ancla
+                                lastEmittedSelection = selectedIds.toList()
+                                lastEmittedSelection = applyRangeAndNotify(
                                     anchorId = anchorId,
                                     currentId = initialHit,
                                     baseSelection = snapshotAtDown,
-                                    shouldSelect = shouldSelect
+                                    shouldSelect = shouldSelect,
+                                    lastEmittedSelection = lastEmittedSelection
                                 )
                                 refreshAutoScroll(
                                     pointerY = pos.y,
                                     onScrolledHit = { scrolledHit ->
                                         if (scrolledHit != lastHitId) {
                                             lastHitId = scrolledHit
-                                            applyRangeAndNotify(
+                                            lastEmittedSelection = applyRangeAndNotify(
                                                 anchorId = anchorId,
                                                 currentId = scrolledHit,
                                                 baseSelection = snapshotAtDown,
-                                                shouldSelect = shouldSelect
+                                                shouldSelect = shouldSelect,
+                                                lastEmittedSelection = lastEmittedSelection
                                             )
                                         }
                                     }
@@ -647,11 +652,12 @@ private abstract class BaseDragSelectNode(
                             val hitId = hitTestMediaId(pos, strictBounds = false)
                             if (hitId != null && hitId != lastHitId) {
                                 lastHitId = hitId
-                                applyRangeAndNotify(
+                                lastEmittedSelection = applyRangeAndNotify(
                                     anchorId = anchorId,
                                     currentId = hitId,
                                     baseSelection = snapshotAtDown,
-                                    shouldSelect = shouldSelect
+                                    shouldSelect = shouldSelect,
+                                    lastEmittedSelection = lastEmittedSelection
                                 )
                             }
                             refreshAutoScroll(
@@ -659,11 +665,12 @@ private abstract class BaseDragSelectNode(
                                 onScrolledHit = { scrolledHit ->
                                     if (scrolledHit != lastHitId) {
                                         lastHitId = scrolledHit
-                                        applyRangeAndNotify(
+                                        lastEmittedSelection = applyRangeAndNotify(
                                             anchorId = anchorId,
                                             currentId = scrolledHit,
                                             baseSelection = snapshotAtDown,
-                                            shouldSelect = shouldSelect
+                                            shouldSelect = shouldSelect,
+                                            lastEmittedSelection = lastEmittedSelection
                                         )
                                     }
                                 }
@@ -681,8 +688,9 @@ private abstract class BaseDragSelectNode(
         anchorId: Long,
         currentId: Long,
         baseSelection: List<Long>,
-        shouldSelect: Boolean
-    ) {
+        shouldSelect: Boolean,
+        lastEmittedSelection: List<Long>
+    ): List<Long> {
         val updated = computeDragRangeSelection(
             orderedIds = orderedIds,
             baseSelection = baseSelection,
@@ -691,11 +699,12 @@ private abstract class BaseDragSelectNode(
             shouldSelect = shouldSelect,
             excludedIds = excludedIds
         )
-        if (updated != selectedIds) {
-            selectedIds = updated
+        if (updated != lastEmittedSelection) {
             onSelectionChange(updated)
             currentValueOf(LocalHapticFeedback).performHapticFeedback(HapticFeedbackType.SegmentTick)
+            return updated
         }
+        return lastEmittedSelection
     }
 
     private fun refreshAutoScroll(

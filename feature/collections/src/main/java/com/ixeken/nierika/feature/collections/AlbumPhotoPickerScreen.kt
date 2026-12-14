@@ -228,8 +228,12 @@ fun AlbumPhotoPickerScreen(
         }
     }
 
-    val selectedPhotoIds = remember(selectedPhotos.toList()) {
-        selectedPhotos.map { it.id }
+    // Vista viva sobre selectedPhotos para evitar copias desfasadas por recomposicion entre toques y arrastres rapidos
+    val liveSelectedPhotoIds = remember(selectedPhotos) {
+        object : AbstractList<Long>() {
+            override val size: Int get() = selectedPhotos.size
+            override fun get(index: Int): Long = selectedPhotos[index].id
+        }
     }
 
     val selectableItems = remember(filteredItems, alreadyIncludedIds) {
@@ -412,7 +416,7 @@ fun AlbumPhotoPickerScreen(
                             .photoGridDragSelect(
                                 gridState = gridState,
                                 orderedIds = orderedPickerIds,
-                                selectedIds = selectedPhotoIds,
+                                selectedIds = liveSelectedPhotoIds,
                                 isSelectionModeActive = true,
                                 onSelectionChange = { updatedIds ->
                                     val updatedSet = updatedIds.toHashSet()
@@ -505,7 +509,7 @@ fun AlbumPhotoPickerScreen(
                                             onClick = {
                                                 if (!isAlreadyIncluded) {
                                                     haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
-                                                    if (isSelected) {
+                                                    if (selectedPhotos.any { it.id == item.id }) {
                                                         selectedPhotos.removeAll { it.id == item.id }
                                                     } else {
                                                         selectedPhotos.add(item)
@@ -559,7 +563,7 @@ fun AlbumPhotoPickerScreen(
                                         onClick = {
                                             if (!isAlreadyIncluded) {
                                                 haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
-                                                if (isSelected) {
+                                                if (selectedPhotos.any { it.id == item.id }) {
                                                     selectedPhotos.removeAll { it.id == item.id }
                                                 } else {
                                                     selectedPhotos.add(item)
