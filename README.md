@@ -47,16 +47,32 @@
 ## Screenshots
 
 <p align="center">
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/Library_Day.png" width="190" alt="Library Day" />
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/Library_Comfy.png" width="190" alt="Library Comfy" />
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/Collections.png" width="190" alt="Collections" />
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/CreatedAlbum_View.png" width="190" alt="Album View" />
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/01_Library_Grid.png" width="190" alt="Library Grid" />
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/02_Library_Comfy.png" width="190" alt="Library Comfy" />
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/03_Library_Light.png" width="190" alt="Library Light" />
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/04_Library_Options.png" width="190" alt="Library Options" />
 </p>
 <p align="center">
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/CreateAlbum.png" width="190" alt="Create Album" />
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/PhotoView.png" width="190" alt="Photo Viewer" />
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/VideoView.png" width="190" alt="Video Viewer" />
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/Settings_Appearance.png" width="190" alt="Appearance Settings" />
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/05_Collections.png" width="190" alt="Collections" />
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/06_Album_Detail.png" width="190" alt="Album Detail" />
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/07_Create_Album.png" width="190" alt="Create Album" />
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/08_Album_Photo_Picker.png" width="190" alt="Album Photo Picker" />
+</p>
+<p align="center">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/09_Photo_Viewer.png" width="190" alt="Photo Viewer" />
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/10_Video_Player.png" width="190" alt="Video Player" />
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/11_Editor_Canvas_Frame.png" width="190" alt="Editor Canvas and Pixel Frame" />
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/12_Search.png" width="190" alt="Search" />
+</p>
+<p align="center">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/13_Hidden_Vault.png" width="190" alt="Hidden Vault" />
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/14_Settings_Theme.png" width="190" alt="Theme and Typography Settings" />
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/15_Settings_Interface.png" width="190" alt="Interface and Effects Settings" />
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/16_Settings_Gallery.png" width="190" alt="Gallery and Viewer Settings" />
+</p>
+<p align="center">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/17_Settings_Privacy.png" width="190" alt="Privacy and Security Settings" />
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/18_Video_Player_Landscape.png" width="550" alt="Video Player Landscape" />
 </p>
 
 ## Tech Stack
