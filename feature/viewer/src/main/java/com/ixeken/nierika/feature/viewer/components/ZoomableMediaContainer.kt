@@ -33,6 +33,8 @@ import com.ixeken.nierika.core.designsystem.theme.MotionStyle
 import com.ixeken.nierika.core.designsystem.theme.motionStyle
 import com.ixeken.nierika.core.designsystem.theme.nierikaMotionScheme
 import com.ixeken.nierika.core.designsystem.theme.tokens.tokens
+import com.ixeken.nierika.core.designsystem.util.LocalMediaTransitionTracker
+import com.ixeken.nierika.core.designsystem.util.resolveAdvancedCropProgress
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -50,6 +52,9 @@ fun ZoomableMediaContainer(
     modifier: Modifier = Modifier,
     isCurrentPage: Boolean = true,
     resetZoom: Boolean = false,
+    mediaUri: String? = null,
+    mediaAspectRatio: Float = 1f,
+    cellMorphProgressProvider: () -> Float = { 0f },
     onToggleControls: () -> Unit,
     onZoomStateChanged: (Boolean) -> Unit,
     onDismiss: () -> Unit,
@@ -60,12 +65,15 @@ fun ZoomableMediaContainer(
     val motionScheme = MaterialTheme.nierikaMotionScheme
     val motionStyle = MaterialTheme.motionStyle
     val microTokens = MaterialTheme.tokens.microMotion
+    val transitionTracker = LocalMediaTransitionTracker.current
     val coroutineScope = rememberCoroutineScope()
     val viewConfig = LocalViewConfiguration.current
     val haptic = LocalHapticFeedback.current
 
     val scaleAnim = remember { Animatable(1f) }
     val offsetAnim = remember { Animatable(Offset.Zero, Offset.VectorConverter) }
+    val zoomScaleProvider = remember(scaleAnim) { { scaleAnim.value } }
+    val zoomOffsetProvider = remember(offsetAnim) { { offsetAnim.value } }
     var containerSize by remember { mutableStateOf(IntSize.Zero) }
 
     // Reticula de enfoque de 4 esquinas convergente en doble toque sin asignaciones en DrawScope
@@ -96,17 +104,37 @@ fun ZoomableMediaContainer(
         }
     }
 
+    // Replegar zoom y desplazamiento en fase de dibujo sincronizado con el morph de salida para
+    // evitar que la imagen aterrice ampliada o desfasada respecto a su celda destino.
     val graphicsModifier = Modifier.graphicsLayer {
-        scaleX = scaleAnim.value
-        scaleY = scaleAnim.value
-        translationX = offsetAnim.value.x
-        translationY = offsetAnim.value.y
+        val rawMorph = if (isCurrentPage) cellMorphProgressProvider() else 0f
+        val unzoomProgress = resolveAdvancedCropProgress(rawMorph)
+        val inv = 1f - unzoomProgress
+        scaleX = 1f + (scaleAnim.value - 1f) * inv
+        scaleY = 1f + (scaleAnim.value - 1f) * inv
+        translationX = offsetAnim.value.x * inv
+        translationY = offsetAnim.value.y * inv
     }
 
     Box(
         modifier = modifier
             .fillMaxSize()
             .onSizeChanged { containerSize = it }
+            .then(
+                if (mediaUri != null) {
+                    Modifier.mediaCellCropMorph(
+                        mediaUri = mediaUri,
+                        mediaAspectRatio = mediaAspectRatio,
+                        isCurrentPage = isCurrentPage,
+                        cellMorphProgressProvider = cellMorphProgressProvider,
+                        transitionTracker = transitionTracker,
+                        zoomScaleProvider = zoomScaleProvider,
+                        zoomOffsetProvider = zoomOffsetProvider
+                    )
+                } else {
+                    Modifier
+                }
+            )
             .drawWithContent {
                 drawContent()
                 val center = reticleCenter ?: return@drawWithContent

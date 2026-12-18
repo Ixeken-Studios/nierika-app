@@ -48,7 +48,6 @@ import coil3.request.ImageRequest
 import coil3.request.crossfade
 import coil3.size.Precision
 import com.ixeken.nierika.core.designsystem.R
-import com.ixeken.nierika.core.designsystem.util.LocalMediaTransitionTracker
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.common.VideoSize
@@ -423,7 +422,6 @@ fun VideoPlayerView(
         }
     }
 
-    val transitionTracker = LocalMediaTransitionTracker.current
     val hasResolvedVideoSize = videoWidth > 0 && videoHeight > 0
     val resolvedAspectRatio = when {
         hasResolvedVideoSize -> videoWidth.toFloat() / videoHeight.toFloat()
@@ -445,7 +443,10 @@ fun VideoPlayerView(
 
     ZoomableMediaContainer(
         modifier = modifier.fillMaxSize(),
-        isCurrentPage = isCurrentPage,
+        isCurrentPage = isMorphTargetPage,
+        mediaUri = uriString,
+        mediaAspectRatio = resolvedAspectRatio,
+        cellMorphProgressProvider = cellMorphProgressProvider,
         onToggleControls = onToggleControls,
         onZoomStateChanged = onZoomStateChanged,
         onDismiss = onDismiss,
@@ -496,14 +497,7 @@ fun VideoPlayerView(
                         }
                     }
                 }
-                .then(graphicsModifier)
-                .mediaCellCropMorph(
-                    mediaUri = uriString,
-                    mediaAspectRatio = resolvedAspectRatio,
-                    isCurrentPage = isMorphTargetPage,
-                    cellMorphProgressProvider = cellMorphProgressProvider,
-                    transitionTracker = transitionTracker
-                ),
+                .then(graphicsModifier),
             contentAlignment = Alignment.Center
         ) {
             if (!showVideoSurface) {

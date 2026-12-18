@@ -17,6 +17,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.clipRect
@@ -284,7 +285,6 @@ private fun ZoomableImagePage(
     onDismiss: () -> Unit = {}
 ) {
     val context = LocalContext.current
-    val transitionTracker = LocalMediaTransitionTracker.current
     var imageAspectRatio by remember(mediaItem.uri) {
         mutableFloatStateOf(if (mediaItem.width > 0 && mediaItem.height > 0) mediaItem.aspectRatio else 1f)
     }
@@ -302,6 +302,9 @@ private fun ZoomableImagePage(
     ZoomableMediaContainer(
         isCurrentPage = isCurrentPage,
         resetZoom = resetZoom,
+        mediaUri = mediaItem.uri,
+        mediaAspectRatio = imageAspectRatio,
+        cellMorphProgressProvider = cellMorphProgressProvider,
         onToggleControls = onToggleControls,
         onZoomStateChanged = onZoomStateChanged,
         onDismiss = onDismiss
@@ -319,27 +322,23 @@ private fun ZoomableImagePage(
             modifier = Modifier
                 .fillMaxSize()
                 .then(graphicsModifier)
-                .mediaCellCropMorph(
-                    mediaUri = mediaItem.uri,
-                    mediaAspectRatio = imageAspectRatio,
-                    isCurrentPage = isCurrentPage,
-                    cellMorphProgressProvider = cellMorphProgressProvider,
-                    transitionTracker = transitionTracker
-                )
         )
     }
 }
 
 /**
  * Aplica la metamorfosis en fase de dibujo desde la celda recortada en cuadricula hacia ContentScale.Fit
- * para unificar la transicion espacial de apertura y cierre entre fotografias y videos.
+ * para unificar la transicion espacial de apertura y cierre entre fotografias y videos, incluso
+ * cuando el usuario cierra el visor manteniendo zoom o desplazamiento activos.
  */
 internal fun Modifier.mediaCellCropMorph(
     mediaUri: String,
     mediaAspectRatio: Float,
     isCurrentPage: Boolean,
     cellMorphProgressProvider: () -> Float,
-    transitionTracker: MediaTransitionTracker
+    transitionTracker: MediaTransitionTracker,
+    zoomScaleProvider: () -> Float = { 1f },
+    zoomOffsetProvider: () -> Offset = { Offset.Zero }
 ): Modifier = this.drawWithContent {
     val rawProgress = if (isCurrentPage) cellMorphProgressProvider() else 0f
     val cropProgress = resolveAdvancedCropProgress(rawProgress)
@@ -382,17 +381,39 @@ internal fun Modifier.mediaCellCropMorph(
                 targetCellInCanvasH / fitH.coerceAtLeast(1f)
             ).coerceAtLeast(1f)
 
-            val currentCropScale = 1f + (targetCropScale - 1f) * cropProgress
-            val currentClipW = fitW + (targetCellInCanvasW - fitW) * cropProgress
-            val currentClipH = fitH + (targetCellInCanvasH - fitH) * cropProgress
-            val left = (canvasW - currentClipW) * 0.5f
-            val top = (canvasH - currentClipH) * 0.5f
+            val zoomScale = zoomScaleProvider().coerceAtLeast(0.05f)
+            val zoomOffset = zoomOffsetProvider()
+            val halfCanvasW = canvasW * 0.5f
+            val halfCanvasH = canvasH * 0.5f
+            val halfZoomedW = fitW * 0.5f * zoomScale
+            val halfZoomedH = fitH * 0.5f * zoomScale
+
+            // Partimos del rectangulo visible real en pantalla para evitar cortes abruptos en el primer cuadro con zoom.
+            val startLeft = (halfCanvasW + zoomOffset.x - halfZoomedW).coerceIn(0f, canvasW)
+            val startRight = (halfCanvasW + zoomOffset.x + halfZoomedW).coerceIn(0f, canvasW)
+            val startTop = (halfCanvasH + zoomOffset.y - halfZoomedH).coerceIn(0f, canvasH)
+            val startBottom = (halfCanvasH + zoomOffset.y + halfZoomedH).coerceIn(0f, canvasH)
+
+            val endLeft = (canvasW - targetCellInCanvasW) * 0.5f
+            val endRight = endLeft + targetCellInCanvasW
+            val endTop = (canvasH - targetCellInCanvasH) * 0.5f
+            val endBottom = endTop + targetCellInCanvasH
+
+            val left = startLeft + (endLeft - startLeft) * cropProgress
+            val right = startRight + (endRight - startRight) * cropProgress
+            val top = startTop + (endTop - startTop) * cropProgress
+            val bottom = startBottom + (endBottom - startBottom) * cropProgress
+
+            // Compensamos la escala activa del hijo para que la escala compuesta interpola linealmente de zoomScale a targetCropScale.
+            val currentZoomScale = 1f + (zoomScale - 1f) * (1f - cropProgress)
+            val desiredTotalScale = zoomScale + (targetCropScale - zoomScale) * cropProgress
+            val currentCropScale = desiredTotalScale / currentZoomScale.coerceAtLeast(0.05f)
 
             clipRect(
                 left = left,
                 top = top,
-                right = left + currentClipW,
-                bottom = top + currentClipH
+                right = right,
+                bottom = bottom
             ) {
                 scale(
                     scaleX = currentCropScale,
